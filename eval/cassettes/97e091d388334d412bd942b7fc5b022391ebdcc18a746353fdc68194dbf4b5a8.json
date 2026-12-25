@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"JPMorganChase’s employees are located in 66 countries, with 58% of the Firm’s employees located in the U.S.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 431,
+  "tokens_out": 46,
+  "cassette_key": "97e091d388334d412bd942b7fc5b022391ebdcc18a746353fdc68194dbf4b5a8",
+  "cache_hit_tokens": null
+ }
+}

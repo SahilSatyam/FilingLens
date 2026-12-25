@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"At December 31, 2025, JPMorgan Chase owned or leased 5,083 branches in 48 states and Washington D.C.\", \"claims\": [{\"text\": \"At December 31, 2025, the Firm owned or leased 5,083 branches in 48 states and Washington D.C.\", \"citations\": [{\"chunk_id\": 1591, \"ticker\": \"JPM\", \"filing_year\": 2025, \"quote\": \"At December 31, 2025, the Firm owned or leased 5,083 branches in 48 states and Washington D.C.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3419,
+  "tokens_out": 142,
+  "cassette_key": "a9490933187e9569b7b0c02d294a5c9962dc79ea2eb1740139c4475d2afaa39d",
+  "cache_hit_tokens": null
+ }
+}

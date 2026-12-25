@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"not_disclosed\", \"summary\": null, \"claims\": []}",
+  "model": "deepseek-flash",
+  "tokens_in": 2243,
+  "tokens_out": 18,
+  "cassette_key": "44c62f09f0a4f3544f3a6a7ba828887926071ab501311c20905a689831497bf4",
+  "cache_hit_tokens": null
+ }
+}

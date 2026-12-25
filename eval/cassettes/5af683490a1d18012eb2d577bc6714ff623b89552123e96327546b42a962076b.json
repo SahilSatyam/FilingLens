@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"| CET1 capital ratio(c) | 14.6% | 15.3% | 14.1% | 15.8% |\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 572,
+  "tokens_out": 269,
+  "cassette_key": "5af683490a1d18012eb2d577bc6714ff623b89552123e96327546b42a962076b",
+  "cache_hit_tokens": null
+ }
+}

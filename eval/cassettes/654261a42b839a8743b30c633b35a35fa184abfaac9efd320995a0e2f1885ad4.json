@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"WEYS consolidated net sales declined 5% in fiscal 2025, falling from $290.3 million in 2024 to $276.2 million in 2025.\", \"claims\": [{\"text\": \"Consolidated net sales for 2025 were $276.2 million, down 5% compared to $290.3 million in 2024.\", \"citations\": [{\"chunk_id\": 1177, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"Consolidated net sales for 2025 were $276.2 million, down 5% compared to $290.3 million in 2024.\"}]}, {\"text\": \"Consolidated net sales declined 5% for the year, due mainly to lower demand in the Wholesale segment.\", \"citations\": [{\"chunk_id\": 1179, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"Consolidated net sales declined 5% for the year, due mainly to lower demand in our Wholesale segment.\"}]}, {\"text\": \"Consolidated net sales for 2024 were $290.3 million, down 9% compared to $318.0 million in 2023.\", \"citations\": [{\"chunk_id\": 1395, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"Consolidated net sales for 2024 were $290.3 million, down 9% compared to $318.0 million in 2023.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3100,
+  "tokens_out": 353,
+  "cassette_key": "654261a42b839a8743b30c633b35a35fa184abfaac9efd320995a0e2f1885ad4",
+  "cache_hit_tokens": null
+ }
+}

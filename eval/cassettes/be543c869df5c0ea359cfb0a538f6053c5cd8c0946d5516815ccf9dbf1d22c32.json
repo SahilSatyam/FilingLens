@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Sales of DARZALEX and DARZALEX FASPRO combined accounted for approximately 15.0% of Johnson & Johnson's total revenues for fiscal 2025.\", \"claims\": [{\"text\": \"Sales of DARZALEX and DARZALEX FASPRO combined accounted for approximately 15.0% of the Company's total revenues for fiscal 2025.\", \"citations\": [{\"chunk_id\": 324, \"ticker\": \"JNJ\", \"filing_year\": 2025, \"quote\": \"Sales of the Company’s largest product, collectively DARZALEX (daratumumab) and DARZALEX FASPRO (daratumumab and hyaluronidase-fihj), accounted for approximately 15.0% of the Company's total revenues for fiscal 2025.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2639,
+  "tokens_out": 189,
+  "cassette_key": "be543c869df5c0ea359cfb0a538f6053c5cd8c0946d5516815ccf9dbf1d22c32",
+  "cache_hit_tokens": null
+ }
+}

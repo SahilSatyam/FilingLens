@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"| Book value per share | $126.99 | $116.07 | 9 |\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 715,
+  "tokens_out": 75,
+  "cassette_key": "9293c71997de319337790e115d0e89ebec8954d89e6abc889d404b08f89178c5",
+  "cache_hit_tokens": null
+ }
+}

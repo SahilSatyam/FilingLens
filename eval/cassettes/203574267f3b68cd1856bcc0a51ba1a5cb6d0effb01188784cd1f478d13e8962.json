@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"In April 2026, the Company announced a new share repurchase program of up to $100 billion and raised its quarterly dividend from $0.26 to $0.27 per share beginning in May 2026.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 509,
+  "tokens_out": 371,
+  "cassette_key": "203574267f3b68cd1856bcc0a51ba1a5cb6d0effb01188784cd1f478d13e8962",
+  "cache_hit_tokens": null
+ }
+}

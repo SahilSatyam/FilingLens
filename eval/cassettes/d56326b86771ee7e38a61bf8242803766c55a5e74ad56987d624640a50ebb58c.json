@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"During 2026, the Company repurchased 297 million shares of its common stock for $ 85.8 billion.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 433,
+  "tokens_out": 87,
+  "cassette_key": "d56326b86771ee7e38a61bf8242803766c55a5e74ad56987d624640a50ebb58c",
+  "cache_hit_tokens": null
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"On April 30, 2026, the Company announced an additional program to repurchase up to $100 billion of the Company’s common stock.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 538,
+  "tokens_out": 117,
+  "cassette_key": "69cf723b51a27d620be15321128760b1eb0cc75b4cd3c56bab50981d93ee4c57",
+  "cache_hit_tokens": null
+ }
+}

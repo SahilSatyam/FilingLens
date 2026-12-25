@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"As of December 31, 2025, JPMorganChase had 318,512 employees globally.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 440,
+  "tokens_out": 38,
+  "cassette_key": "60f3c359bc3880c0cb808ef15e672a9c6eb9526c6bb10fa99d369913e666df7f",
+  "cache_hit_tokens": null
+ }
+}

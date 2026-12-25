@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Overall, investments of $19.0 billion were made by the Corporation during 2025 to progress the development of reported proved undeveloped reserves, including $18.8 billion for oil and gas producing activities\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 580,
+  "tokens_out": 57,
+  "cassette_key": "88c41436b537d45ec0ae1ee12879acca003786152eedb5419e7efa8b593c12d3",
+  "cache_hit_tokens": null
+ }
+}

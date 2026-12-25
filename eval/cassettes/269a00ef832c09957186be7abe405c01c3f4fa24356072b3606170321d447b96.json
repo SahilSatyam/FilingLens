@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"At December 31, 2025, the Firm owned or leased 5,083 branches in 48 states and Washington D.C.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 684,
+  "tokens_out": 85,
+  "cassette_key": "269a00ef832c09957186be7abe405c01c3f4fa24356072b3606170321d447b96",
+  "cache_hit_tokens": null
+ }
+}

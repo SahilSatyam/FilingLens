@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"In an effort to mitigate the impact of the tariffs, we have already begun negotiating price reductions with a number of our Chinese suppliers and are in the process of reviewing our wholesale pricing for Fall.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 527,
+  "tokens_out": 413,
+  "cassette_key": "5af1c93f6bf4b830238e9f41a86e90f08ada5ff7947892ffee7f1d3326c55ab0",
+  "cache_hit_tokens": null
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"not_disclosed\", \"summary\": \"The filing states that three wholesalers represented approximately 21.8%, 15.5% and 11.1% of total gross revenues in fiscal 2025, but it does not name the wholesaler that accounted for the 21.8% share.\", \"claims\": []}",
+  "model": "deepseek-flash",
+  "tokens_in": 2751,
+  "tokens_out": 71,
+  "cassette_key": "5fba9efc788b30df6fb10ab1d3443774b2729480e2c15478ca1377b840ae5436",
+  "cache_hit_tokens": null
+ }
+}

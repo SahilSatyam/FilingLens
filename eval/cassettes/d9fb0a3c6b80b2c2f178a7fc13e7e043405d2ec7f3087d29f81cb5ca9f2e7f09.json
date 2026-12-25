@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"| Total North American Wholesale Segment | $227,940 | $250,400 | (9)% |\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 522,
+  "tokens_out": 190,
+  "cassette_key": "d9fb0a3c6b80b2c2f178a7fc13e7e043405d2ec7f3087d29f81cb5ca9f2e7f09",
+  "cache_hit_tokens": null
+ }
+}

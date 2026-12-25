@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\":\"answered\",\"summary\":\"JPMorgan Chase's Standardized CET1 capital ratio was 14.6% at December 31, 2025. Its Stress Capital Buffer requirement is set using results under the severely adverse scenario from its supervisory stress test.\",\"claims\":[{\"text\":\"JPMorgan Chase's Standardized CET1 capital ratio was 14.6% at December 31, 2025.\",\"citations\":[{\"chunk_id\":2544,\"ticker\":\"JPM\",\"filing_year\":2025,\"quote\":\"CET1 capital ratio(c) | 14.6% | 15.3% | 14.1% | 15.8%\"}]},{\"text\":\"The Firm uses results under the severely adverse scenario from its supervisory stress test to determine its Stress Capital Buffer requirement for the coming year.\",\"citations\":[{\"chunk_id\":1756,\"ticker\":\"JPM\",\"filing_year\":2025,\"quote\":\"Reserve uses results under the severely adverse scenario from its supervisory stress test to determine each firm’s Stress Capital Buffer (“SCB”) requirement for the coming year.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3521,
+  "tokens_out": 236,
+  "cassette_key": "6dcb692cf1532f5b977a18a76863cef4e4d5569041d53f460706c17fe00ee0ba",
+  "cache_hit_tokens": null
+ }
+}

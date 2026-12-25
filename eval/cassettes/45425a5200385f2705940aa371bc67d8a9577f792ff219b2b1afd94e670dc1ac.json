@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"Beginning in the second quarter of 2025, new tariffs were announced on imports to the U.S., including additional tariffs on imports from China mainland, India, Japan, South Korea, Taiwan, Vietnam and the European Union (“EU”), among others.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 498,
+  "tokens_out": 214,
+  "cassette_key": "45425a5200385f2705940aa371bc67d8a9577f792ff219b2b1afd94e670dc1ac",
+  "cache_hit_tokens": null
+ }
+}

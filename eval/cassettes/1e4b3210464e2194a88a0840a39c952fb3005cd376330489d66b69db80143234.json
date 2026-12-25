@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"The number of regular employees was 58 thousand, 61 thousand, and 62 thousand at years ended 2025, 2024, and 2023, respectively.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 614,
+  "tokens_out": 123,
+  "cassette_key": "1e4b3210464e2194a88a0840a39c952fb3005cd376330489d66b69db80143234",
+  "cache_hit_tokens": null
+ }
+}

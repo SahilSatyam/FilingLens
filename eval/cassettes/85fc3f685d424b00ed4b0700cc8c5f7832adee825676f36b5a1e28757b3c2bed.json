@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"This represents 36 percent of the 19.3 GOEB reported in proved reserves.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 576,
+  "tokens_out": 85,
+  "cassette_key": "85fc3f685d424b00ed4b0700cc8c5f7832adee825676f36b5a1e28757b3c2bed",
+  "cache_hit_tokens": null
+ }
+}

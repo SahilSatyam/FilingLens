@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"The Company has applied for a refund of tariffs paid, following the processes established by U.S. Customs and Border Protection, and has recognized any refunds received as a reduction of products cost of sales.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 705,
+  "tokens_out": 168,
+  "cassette_key": "d980c5d45a6470f6de45f08e7212b8cb7a692887c80d121a7560604f6d841889",
+  "cache_hit_tokens": null
+ }
+}

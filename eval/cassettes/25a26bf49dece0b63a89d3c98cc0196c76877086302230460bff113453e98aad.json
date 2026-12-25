@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Sales of the Company’s largest product, collectively DARZALEX (daratumumab) and DARZALEX FASPRO (daratumumab and hyaluronidase-fihj), accounted for approximately 15.0% of the Company's total revenues for fiscal 2025.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 627,
+  "tokens_out": 103,
+  "cassette_key": "25a26bf49dece0b63a89d3c98cc0196c76877086302230460bff113453e98aad",
+  "cache_hit_tokens": null
+ }
+}

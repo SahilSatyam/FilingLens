@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"In fiscal 2025, the Retail segment accounted for 13% of total net sales, and its net sales fell 8% to $35.7 million from a record $38.7 million in 2024.\", \"claims\": [{\"text\": \"Retail segment sales constituted 13% of total net sales in 2025.\", \"citations\": [{\"chunk_id\": 1134, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"Sales in our Retail segment constituted 13% of total net sales in both 2025 and 2024.\"}]}, {\"text\": \"Retail net sales were $35.7 million in 2025, down 8% from $38.7 million in 2024.\", \"citations\": [{\"chunk_id\": 1183, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"Retail net sales were $35.7 million in 2025, down 8% from a record $38.7 million in 2024.\"}]}, {\"text\": \"The Retail segment's net sales declined 8% for the year.\", \"citations\": [{\"chunk_id\": 1176, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"Net sales in our retail segment declined 8% for the year.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3172,
+  "tokens_out": 314,
+  "cassette_key": "60203e8260fedf46df750874a6daa4007b2ea287f4d9d87ae6b6decb47eef73f",
+  "cache_hit_tokens": null
+ }
+}

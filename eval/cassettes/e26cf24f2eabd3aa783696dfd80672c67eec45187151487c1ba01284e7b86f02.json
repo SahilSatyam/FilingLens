@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"North American Wholesale segment net sales were $216,754 thousand in 2025 and $227,940 thousand in 2024.\", \"claims\": [{\"text\": \"North American Wholesale segment net sales were $216,754 thousand in 2025.\", \"citations\": [{\"chunk_id\": 1180, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"North American Wholesale | $216,754 | $227,940 | (5)%\"}]}, {\"text\": \"North American Wholesale segment net sales were $227,940 thousand in 2024.\", \"citations\": [{\"chunk_id\": 1180, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"North American Wholesale | $216,754 | $227,940 | (5)%\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2972,
+  "tokens_out": 204,
+  "cassette_key": "e26cf24f2eabd3aa783696dfd80672c67eec45187151487c1ba01284e7b86f02",
+  "cache_hit_tokens": null
+ }
+}

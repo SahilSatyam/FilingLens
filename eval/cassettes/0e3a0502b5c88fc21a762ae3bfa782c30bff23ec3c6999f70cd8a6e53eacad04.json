@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Weyco Group had 80 holders of record of its common stock as of March 1, 2025, per its fiscal 2024 annual report.\", \"claims\": [{\"text\": \"Weyco had 80 holders of record of its common stock as of March 1, 2025.\", \"citations\": [{\"chunk_id\": 1389, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"There were 80 holders of record of our common stock as of March 1, 2025.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2674,
+  "tokens_out": 133,
+  "cassette_key": "0e3a0502b5c88fc21a762ae3bfa782c30bff23ec3c6999f70cd8a6e53eacad04",
+  "cache_hit_tokens": null
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"During 2026, the Company repurchased $85.8 billion of its common stock and paid dividends and dividend equivalents of $15.7 billion.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 507,
+  "tokens_out": 74,
+  "cassette_key": "06b120c04f70acabbec46dbcbf974e519272116a69524d507dfa31b393f2f96a",
+  "cache_hit_tokens": null
+ }
+}

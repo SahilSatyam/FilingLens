@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"As of Weyco's fiscal 2024 10-K, the U.S. had imposed an additional 20% tariff on all imports from China, and Weyco had begun negotiating price reductions with Chinese suppliers and was reviewing its wholesale pricing for Fall.\", \"claims\": [{\"text\": \"As of the fiscal 2024 10-K filing date, the U.S. had imposed an additional 20% tariff on all imports from China.\", \"citations\": [{\"chunk_id\": 1357, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"the current U.S. presidential administration has imposed tariffs on foreign imports into the United States, including, most relevant to us, an additional 20% tariff on all imports from China.\"}]}, {\"text\": \"In response, Weyco had begun negotiating price reductions with a number of its Chinese suppliers.\", \"citations\": [{\"chunk_id\": 1392, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"In an effort to mitigate the impact of the tariffs, we have already begun negotiating price reductions with a number of our Chinese suppliers\"}]}, {\"text\": \"Weyco was also in the process of reviewing its wholesale pricing for Fall.\", \"citations\": [{\"chunk_id\": 1392, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"and are in the process of reviewing our wholesale pricing for Fall.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2999,
+  "tokens_out": 333,
+  "cassette_key": "aeb8a0d21751e8078fc4832f26e2042d56a0862729ba85b2a6acf02111ba0140",
+  "cache_hit_tokens": null
+ }
+}

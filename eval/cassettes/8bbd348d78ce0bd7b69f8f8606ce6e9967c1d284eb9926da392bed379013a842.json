@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"As of December 31, 2025, Weyco employed 569 persons worldwide, of whom 408 were full-time employees.\", \"claims\": [{\"text\": \"As of December 31, 2025, Weyco employed 569 persons worldwide.\", \"citations\": [{\"chunk_id\": 1134, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"As of December 31, 2025, we employed 569 persons worldwide, of whom 408 were full-time employees.\"}]}, {\"text\": \"Of those 569 persons, 408 were full-time employees.\", \"citations\": [{\"chunk_id\": 1134, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"As of December 31, 2025, we employed 569 persons worldwide, of whom 408 were full-time employees.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3039,
+  "tokens_out": 209,
+  "cassette_key": "8bbd348d78ce0bd7b69f8f8606ce6e9967c1d284eb9926da392bed379013a842",
+  "cache_hit_tokens": null
+ }
+}

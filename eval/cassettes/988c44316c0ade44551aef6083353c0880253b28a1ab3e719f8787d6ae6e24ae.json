@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"| Research and development | $45,765 | 32% | $34,550 | 10% | $31,370 |\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 891,
+  "tokens_out": 242,
+  "cassette_key": "988c44316c0ade44551aef6083353c0880253b28a1ab3e719f8787d6ae6e24ae",
+  "cache_hit_tokens": null
+ }
+}

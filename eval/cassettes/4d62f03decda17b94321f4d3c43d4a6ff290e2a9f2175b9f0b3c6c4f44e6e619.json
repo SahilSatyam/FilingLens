@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Net sales in our retail segment declined 8% for the year.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 436,
+  "tokens_out": 29,
+  "cassette_key": "4d62f03decda17b94321f4d3c43d4a6ff290e2a9f2175b9f0b3c6c4f44e6e619",
+  "cache_hit_tokens": null
+ }
+}

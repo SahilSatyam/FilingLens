@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Apple spent $45,765 million on research and development in fiscal 2026.\", \"claims\": [{\"text\": \"Apple's research and development expense in fiscal 2026 was $45,765 million.\", \"citations\": [{\"chunk_id\": 91, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"Research and development | $45,765 | 32% | $34,550 | 10% | $31,370\"}, {\"chunk_id\": 106, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"Research and development | 45,765 | 34,550 | 31,370\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2865,
+  "tokens_out": 165,
+  "cassette_key": "3613205561e97b5136de5fbaeee0b2012ab2033aab941f3119d9e9be3f55d987",
+  "cache_hit_tokens": null
+ }
+}

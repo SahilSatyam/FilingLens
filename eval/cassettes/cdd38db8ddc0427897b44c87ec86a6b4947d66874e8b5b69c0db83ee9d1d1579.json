@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"| Number of regular employees at year-end (thousands) (3) | 57.9 | 60.9 | 61.5 |\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 561,
+  "tokens_out": 226,
+  "cassette_key": "cdd38db8ddc0427897b44c87ec86a6b4947d66874e8b5b69c0db83ee9d1d1579",
+  "cache_hit_tokens": null
+ }
+}

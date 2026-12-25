@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"At year-end 2025, approximately 7.0 billion oil-equivalent barrels (GOEB) of ExxonMobil’s proved reserves were classified as proved undeveloped.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 585,
+  "tokens_out": 63,
+  "cassette_key": "3e0b4ad685b1dc4efa8d6a2fbf80c249cdec3e1ed682e2ac225596596f62621e",
+  "cache_hit_tokens": null
+ }
+}

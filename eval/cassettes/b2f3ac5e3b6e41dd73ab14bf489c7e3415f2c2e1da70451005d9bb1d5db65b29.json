@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"In April 2026, Apple raised its quarterly dividend from $0.26 to $0.27 per share, an increase of $0.01 per share, beginning in May 2026.\", \"claims\": [{\"text\": \"In April 2026, Apple raised its quarterly dividend from $0.26 to $0.27 per share beginning in May 2026.\", \"citations\": [{\"chunk_id\": 96, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"In April 2026, the Company announced a new share repurchase program of up to $100 billion and raised its quarterly dividend from $0.26 to $0.27 per share beginning in May 2026.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2490,
+  "tokens_out": 171,
+  "cassette_key": "b2f3ac5e3b6e41dd73ab14bf489c7e3415f2c2e1da70451005d9bb1d5db65b29",
+  "cache_hit_tokens": null
+ }
+}

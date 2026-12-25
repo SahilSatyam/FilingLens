@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Weyco's holders of record of common stock decreased from 80 in the fiscal 2024 filing to 74 in the fiscal 2025 filing.\", \"claims\": [{\"text\": \"In the fiscal 2024 filing, Weyco reported 80 holders of record of its common stock as of March 1, 2025.\", \"citations\": [{\"chunk_id\": 1389, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"There were 80 holders of record of our common stock as of March 1, 2025.\"}]}, {\"text\": \"In the fiscal 2025 filing, Weyco reported 74 holders of record of its common stock as of March 1, 2026.\", \"citations\": [{\"chunk_id\": 1169, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"There were 74 holders of record of our common stock as of March 1, 2026.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2915,
+  "tokens_out": 233,
+  "cassette_key": "24dec0e33f11bfe2cb9a4741c12340c8e2a33f9d65aab17a49fe334cb7b0d58d",
+  "cache_hit_tokens": null
+ }
+}

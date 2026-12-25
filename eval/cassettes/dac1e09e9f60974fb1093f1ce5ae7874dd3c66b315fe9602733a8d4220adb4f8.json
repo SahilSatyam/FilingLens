@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Sales in our Retail segment constituted 13% of total net sales in both 2025 and 2024.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 666,
+  "tokens_out": 38,
+  "cassette_key": "dac1e09e9f60974fb1093f1ce5ae7874dd3c66b315fe9602733a8d4220adb4f8",
+  "cache_hit_tokens": null
+ }
+}

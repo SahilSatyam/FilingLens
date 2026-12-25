@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"In fiscal 2026 Apple repurchased 297 million shares of its common stock for $85.8 billion, and in April 2026 it announced a new share repurchase program of up to $100 billion.\", \"claims\": [{\"text\": \"During 2026, Apple repurchased 297 million shares of its common stock for $85.8 billion.\", \"citations\": [{\"chunk_id\": 166, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"During 2026, the Company repurchased 297 million shares of its common stock for $ 85.8 billion.\"}]}, {\"text\": \"During 2026, Apple repurchased $85.8 billion of its common stock.\", \"citations\": [{\"chunk_id\": 96, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"During 2026, the Company repurchased $85.8 billion of its common stock and paid dividends and dividend equivalents of $15.7 billion.\"}]}, {\"text\": \"In April 2026, Apple announced a new share repurchase program of up to $100 billion.\", \"citations\": [{\"chunk_id\": 96, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"In April 2026, the Company announced a new share repurchase program of up to $100 billion\"}]}, {\"text\": \"On April 30, 2026, Apple announced an additional program to repurchase up to $100 billion of its common stock.\", \"citations\": [{\"chunk_id\": 78, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"On April 30, 2026, the Company announced an additional program to repurchase up to $100 billion of the Company’s common stock.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2706,
+  "tokens_out": 422,
+  "cassette_key": "0655abbfed2f737ef48a18fdb4c7c20299cfcd18bee14e291b392c3f1e288475",
+  "cache_hit_tokens": null
+ }
+}

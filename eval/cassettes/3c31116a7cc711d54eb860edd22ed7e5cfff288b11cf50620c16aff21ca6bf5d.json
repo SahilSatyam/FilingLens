@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"In 2025, the Company's voluntary turnover rate was 5.8%.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 470,
+  "tokens_out": 79,
+  "cassette_key": "3c31116a7cc711d54eb860edd22ed7e5cfff288b11cf50620c16aff21ca6bf5d",
+  "cache_hit_tokens": null
+ }
+}

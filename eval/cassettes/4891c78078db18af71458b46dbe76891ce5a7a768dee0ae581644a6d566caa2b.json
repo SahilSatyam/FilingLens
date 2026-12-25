@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"ExxonMobil reported 57.9 thousand regular employees at year-end 2025, described elsewhere in the filing as 58 thousand.\", \"claims\": [{\"text\": \"ExxonMobil had 57.9 thousand regular employees at year-end 2025.\", \"citations\": [{\"chunk_id\": 1113, \"ticker\": \"XOM\", \"filing_year\": 2025, \"quote\": \"Number of regular employees at year-end (thousands) (3) | 57.9 | 60.9 | 61.5 |\"}]}, {\"text\": \"The number of regular employees was 58 thousand at year-end 2025.\", \"citations\": [{\"chunk_id\": 220, \"ticker\": \"XOM\", \"filing_year\": 2025, \"quote\": \"The number of regular employees was 58 thousand, 61 thousand, and 62 thousand at years ended 2025, 2024, and 2023, respectively.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2753,
+  "tokens_out": 227,
+  "cassette_key": "4891c78078db18af71458b46dbe76891ce5a7a768dee0ae581644a6d566caa2b",
+  "cache_hit_tokens": null
+ }
+}

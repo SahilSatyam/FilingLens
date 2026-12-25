@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"JPMorgan Chase's book value per share was $126.99 at December 31, 2025, up from $116.07 at December 31, 2024.\", \"claims\": [{\"text\": \"JPMorgan Chase's book value per share was $126.99 for 2025.\", \"citations\": [{\"chunk_id\": 1612, \"ticker\": \"JPM\", \"filing_year\": 2025, \"quote\": \"| Book value per share | $126.99 | $116.07 | 9 |\"}]}, {\"text\": \"JPMorgan Chase's book value per share was $116.07 for 2024.\", \"citations\": [{\"chunk_id\": 1612, \"ticker\": \"JPM\", \"filing_year\": 2025, \"quote\": \"| Book value per share | $126.99 | $116.07 | 9 |\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2973,
+  "tokens_out": 213,
+  "cassette_key": "e8ac5c9773cd39389c043cb3958112c2ea8e7c97b42aff4c9d02817521be6f21",
+  "cache_hit_tokens": null
+ }
+}

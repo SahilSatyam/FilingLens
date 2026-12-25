@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Johnson & Johnson reported research and development expense of $14,665 million in fiscal 2025.\", \"claims\": [{\"text\": \"Johnson & Johnson's research and development expense was $14,665 million in fiscal 2025.\", \"citations\": [{\"chunk_id\": 632, \"ticker\": \"JNJ\", \"filing_year\": 2025, \"quote\": \"Research and development expense | 14,665 | 17,232 | 15,085\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3031,
+  "tokens_out": 115,
+  "cassette_key": "607eb4b7a9d11ec587f6f3c2110de9059cbffe4d4d6e8430a7f714d860163aa8",
+  "cache_hit_tokens": null
+ }
+}

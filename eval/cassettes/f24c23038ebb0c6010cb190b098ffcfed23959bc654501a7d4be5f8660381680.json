@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"Retail net sales were $35.7 million in 2025, down 8% from a record $38.7 million in 2024.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 548,
+  "tokens_out": 147,
+  "cassette_key": "f24c23038ebb0c6010cb190b098ffcfed23959bc654501a7d4be5f8660381680",
+  "cache_hit_tokens": null
+ }
+}

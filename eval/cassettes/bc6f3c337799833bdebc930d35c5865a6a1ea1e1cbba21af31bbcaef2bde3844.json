@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"| Research and development expense | 14,665 | 17,232 | 15,085 |\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 701,
+  "tokens_out": 115,
+  "cassette_key": "bc6f3c337799833bdebc930d35c5865a6a1ea1e1cbba21af31bbcaef2bde3844",
+  "cache_hit_tokens": null
+ }
+}

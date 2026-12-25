@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"ExxonMobil expects to increase production in the Permian Basin to approximately 2.5 Moebd by 2030.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 669,
+  "tokens_out": 115,
+  "cassette_key": "c87609914f38b51040ea6bbcb53b98d491afcaa8efd95731052207e576a5526f",
+  "cache_hit_tokens": null
+ }
+}

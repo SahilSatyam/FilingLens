@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"contradicted\",\"evidence_quote\":\"Reserve uses results under the severely adverse scenario from its supervisory stress test to determine each firm’s Stress Capital Buffer (“SCB”) requirement for the coming year.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 639,
+  "tokens_out": 502,
+  "cassette_key": "778632e67ea4f784f052b37071008457b1742c089a0f421410b00e326fa0f278",
+  "cache_hit_tokens": null
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"At year-end 2025, proved undeveloped reserves were approximately 7.0 billion oil-equivalent barrels, or 36 percent of the 19.3 GOEB of proved reserves. ExxonMobil invested $19.0 billion during 2025 to progress development of proved undeveloped reserves, including $18.8 billion for oil and gas producing activities.\", \"claims\": [{\"text\": \"At year-end 2025, approximately 7.0 billion oil-equivalent barrels of ExxonMobil's proved reserves were classified as proved undeveloped.\", \"citations\": [{\"chunk_id\": 264, \"ticker\": \"XOM\", \"filing_year\": 2025, \"quote\": \"At year-end 2025, approximately 7.0 billion oil-equivalent barrels (GOEB) of ExxonMobil’s proved reserves were classified as proved undeveloped.\"}]}, {\"text\": \"Proved undeveloped reserves represented 36 percent of the 19.3 GOEB reported in proved reserves.\", \"citations\": [{\"chunk_id\": 264, \"ticker\": \"XOM\", \"filing_year\": 2025, \"quote\": \"This represents 36 percent of the 19.3 GOEB reported in proved reserves.\"}]}, {\"text\": \"ExxonMobil made investments of $19.0 billion during 2025 to progress development of reported proved undeveloped reserves.\", \"citations\": [{\"chunk_id\": 264, \"ticker\": \"XOM\", \"filing_year\": 2025, \"quote\": \"Overall, investments of $19.0 billion were made by the Corporation during 2025 to progress the development of reported proved undeveloped reserves\"}]}, {\"text\": \"Of that investment, $18.8 billion was for oil and gas producing activities.\", \"citations\": [{\"chunk_id\": 264, \"ticker\": \"XOM\", \"filing_year\": 2025, \"quote\": \"including $18.8 billion for oil and gas producing activities\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2979,
+  "tokens_out": 448,
+  "cassette_key": "c29c178de3b8f367ebe91d2320a904c7ecf30cdd2e659e3e6acf3c61df873c47",
+  "cache_hit_tokens": null
+ }
+}

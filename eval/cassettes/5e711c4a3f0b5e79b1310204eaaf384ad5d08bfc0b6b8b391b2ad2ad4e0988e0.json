@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"The Firm is required to file its annual CCAR submission on April 6, 2026.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 573,
+  "tokens_out": 78,
+  "cassette_key": "5e711c4a3f0b5e79b1310204eaaf384ad5d08bfc0b6b8b391b2ad2ad4e0988e0",
+  "cache_hit_tokens": null
+ }
+}

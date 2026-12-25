@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"In connection with the acquisition, we issued 545 million shares of ExxonMobil common stock having a fair value of $ 63 billion on the acquisition date\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 411,
+  "tokens_out": 86,
+  "cassette_key": "bde6030b70d4fe53ecdb6f00c86b43861e9db52a798b2bd3c64f711bdddde887",
+  "cache_hit_tokens": null
+ }
+}

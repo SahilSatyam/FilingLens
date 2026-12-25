@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"| North American Wholesale | $216,754 | $227,940 | (5)% |\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 511,
+  "tokens_out": 239,
+  "cassette_key": "54699ee44c8a27b4fe755616c6811be131476db7303c9a29ebb3a89ab765455a",
+  "cache_hit_tokens": null
+ }
+}

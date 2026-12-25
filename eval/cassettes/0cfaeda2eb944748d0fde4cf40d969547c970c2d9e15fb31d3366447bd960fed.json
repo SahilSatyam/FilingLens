@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Consolidated net sales for 2024 were $290.3 million, down 9% compared to $318.0 million in 2023.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 570,
+  "tokens_out": 47,
+  "cassette_key": "0cfaeda2eb944748d0fde4cf40d969547c970c2d9e15fb31d3366447bd960fed",
+  "cache_hit_tokens": null
+ }
+}

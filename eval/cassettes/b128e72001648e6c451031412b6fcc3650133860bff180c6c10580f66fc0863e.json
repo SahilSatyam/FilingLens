@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"ExxonMobil expects to increase Permian Basin production to approximately 2.5 Moebd by 2030.\", \"claims\": [{\"text\": \"ExxonMobil expects to increase production in the Permian Basin to approximately 2.5 Moebd by 2030.\", \"citations\": [{\"chunk_id\": 419, \"ticker\": \"XOM\", \"filing_year\": 2025, \"quote\": \"ExxonMobil expects to increase production in the Permian Basin to approximately 2.5 Moebd by 2030.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2592,
+  "tokens_out": 134,
+  "cassette_key": "b128e72001648e6c451031412b6fcc3650133860bff180c6c10580f66fc0863e",
+  "cache_hit_tokens": null
+ }
+}

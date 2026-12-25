@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Apple names China mainland, India, Japan, South Korea, Taiwan, Vietnam and the European Union as targets of new U.S. import tariffs. Apple has applied for a refund of tariffs paid and recognizes any refunds received as a reduction of products cost of sales.\", \"claims\": [{\"text\": \"Apple states that new U.S. tariffs include additional tariffs on imports from China mainland, India, Japan, South Korea, Taiwan, Vietnam and the EU.\", \"citations\": [{\"chunk_id\": 17, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"new tariffs were announced on imports to the U.S., including additional tariffs on imports from China mainland, India, Japan, South Korea, Taiwan, Vietnam and the European Union (“EU”), among others.\"}]}, {\"text\": \"Apple has applied for a refund of tariffs paid following U.S. Customs and Border Protection processes.\", \"citations\": [{\"chunk_id\": 82, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"The Company has applied for a refund of tariffs paid, following the processes established by U.S. Customs and Border Protection\"}]}, {\"text\": \"Apple recognizes any refunds received as a reduction of products cost of sales.\", \"citations\": [{\"chunk_id\": 82, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"has recognized any refunds received as a reduction of products cost of sales.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3000,
+  "tokens_out": 332,
+  "cassette_key": "ee05bfd5c80b62d9f150a0e1ab6e79ddce0fd15465174844c56e04be9e763421",
+  "cache_hit_tokens": null
+ }
+}

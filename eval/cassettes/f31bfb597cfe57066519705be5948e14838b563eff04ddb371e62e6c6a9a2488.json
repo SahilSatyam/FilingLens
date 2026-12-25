@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"As of the filing date of this Form 10-K, the current U.S. presidential administration has imposed tariffs on foreign imports into the United States, including, most relevant to us, an additional 20% tariff on all imports from China.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 606,
+  "tokens_out": 215,
+  "cassette_key": "f31bfb597cfe57066519705be5948e14838b563eff04ddb371e62e6c6a9a2488",
+  "cache_hit_tokens": null
+ }
+}

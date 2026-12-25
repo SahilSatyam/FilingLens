@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Johnson & Johnson's voluntary turnover rate was 5.8% in 2025.\", \"claims\": [{\"text\": \"In 2025, Johnson & Johnson's voluntary turnover rate was 5.8%.\", \"citations\": [{\"chunk_id\": 339, \"ticker\": \"JNJ\", \"filing_year\": 2025, \"quote\": \"In 2025, the Company's voluntary turnover rate was 5.8%.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2610,
+  "tokens_out": 110,
+  "cassette_key": "e3a95d46c1a81857d5d80376c22f757a62a432ee1f61a564bb6231f2dffb1e2f",
+  "cache_hit_tokens": null
+ }
+}

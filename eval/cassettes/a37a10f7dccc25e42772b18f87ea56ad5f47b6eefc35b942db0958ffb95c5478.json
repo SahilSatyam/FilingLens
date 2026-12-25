@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Consolidated net sales declined 5% for the year, due mainly to lower demand in our Wholesale segment.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 643,
+  "tokens_out": 67,
+  "cassette_key": "a37a10f7dccc25e42772b18f87ea56ad5f47b6eefc35b942db0958ffb95c5478",
+  "cache_hit_tokens": null
+ }
+}

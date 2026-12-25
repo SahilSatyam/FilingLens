@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Consolidated net sales for 2025 were $276.2 million, down 5% compared to $290.3 million in 2024.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 555,
+  "tokens_out": 47,
+  "cassette_key": "19a589c783a43913fdb04f494242677d90819a402b29e335090282ff84fea201",
+  "cache_hit_tokens": null
+ }
+}

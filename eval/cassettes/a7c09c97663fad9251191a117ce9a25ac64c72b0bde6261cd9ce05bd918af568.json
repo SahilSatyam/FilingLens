@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"As of December 31, 2025, we employed 569 persons worldwide, of whom 408 were full-time employees.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 668,
+  "tokens_out": 79,
+  "cassette_key": "a7c09c97663fad9251191a117ce9a25ac64c72b0bde6261cd9ce05bd918af568",
+  "cache_hit_tokens": null
+ }
+}

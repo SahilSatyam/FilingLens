@@ -1,0 +1,16 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"There were 80 holders of record of our common stock as of March 1, 2025.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 578,
+  "tokens_out": 160,
+  "cassette_key": "1bf5677d67fb5326a3abeffc9dd902ecff110d716de378a474f19ec18d931b3f",
+  "cache_hit_tokens": null
+ }
+}
