@@ -73,3 +73,10 @@ def test_ndcg_hand_computed() -> None:
     assert ndcg_at_k(r, [G, G2], 4) == pytest.approx(0.650913, abs=1e-5)
     assert ndcg_at_k([s(100, 200), s(500, 600)], [G, G2], 5) == 1.0
     assert ndcg_at_k([s(0, 1)], [G], 5) == 0.0
+
+
+def test_ndcg_counts_each_gold_span_once() -> None:
+    from filinglens.eval.metrics import ndcg_at_k
+
+    # two overlapping chunks both hit the single gold span; old code gave DCG 1.63 / 1.0
+    assert ndcg_at_k([s(100, 200), s(90, 210)], [G], 5) == 1.0

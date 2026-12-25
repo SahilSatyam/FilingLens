@@ -68,13 +68,16 @@ def mean(xs: Sequence[float]) -> float:
 
 
 def ndcg_at_k(retrieved: Sequence[Span], gold: Sequence[Span], k: int) -> float:
-    """Binary-relevance nDCG. Ideal list: one relevant chunk per gold span, capped at k."""
+    """Binary-relevance nDCG. Each gold span counts once, at the first rank that hits it, so
+    overlapping chunks cannot push the score above 1. Ideal: one hit per gold span."""
     if not gold:
         raise ValueError("nDCG needs gold spans")
-    dcg = sum(
-        1.0 / math.log2(i + 1)
-        for i, c in enumerate(retrieved[:k], start=1)
-        if any(is_hit(c, g) for g in gold)
-    )
+    found: set[int] = set()
+    dcg = 0.0
+    for i, c in enumerate(retrieved[:k], start=1):
+        new = [j for j, g in enumerate(gold) if j not in found and is_hit(c, g)]
+        if new:
+            found.update(new)
+            dcg += 1.0 / math.log2(i + 1)
     ideal = sum(1.0 / math.log2(i + 1) for i in range(1, min(len(gold), k) + 1))
     return dcg / ideal
