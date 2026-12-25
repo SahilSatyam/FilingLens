@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from typing import Any
 
 _AF_UNIX = getattr(socket, "AF_UNIX", None)  # absent on Windows
-_LOCAL = {"127.0.0.1", "::1", "localhost", "0.0.0.0", ""}  # noqa: S104
+_LOCAL = {"127.0.0.1", "::1", "localhost", ""}
 
 
 def _is_local(host: str) -> bool:
@@ -23,6 +23,19 @@ def _is_local(host: str) -> bool:
         return ipaddress.ip_address(host).is_loopback  # all of 127.0.0.0/8 and ::1
     except ValueError:
         return False
+
+
+def assert_local_endpoints(*urls: str) -> None:
+    """libpq and subprocesses bypass the socket patch, so Tier A also refuses non-loopback
+    database or tracking URLs up front (review finding M3)."""
+    from urllib.parse import urlsplit
+
+    for url in urls:
+        if not url or url.startswith("file:"):
+            continue
+        host = urlsplit(url).hostname or ""
+        if not _is_local(host):
+            raise NetworkBlocked(f"Tier A needs loopback endpoints; got host {host!r}")
 
 
 class NetworkBlocked(RuntimeError):

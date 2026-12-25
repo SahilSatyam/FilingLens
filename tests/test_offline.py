@@ -45,3 +45,15 @@ def test_all_of_127_slash_8_counts_as_loopback() -> None:
 
     assert _is_local("127.0.0.2") and _is_local("::1") and _is_local("localhost")
     assert not _is_local("10.0.0.5") and not _is_local("api.deepseek.com")
+
+
+def test_tier_a_refuses_remote_endpoints() -> None:
+    from filinglens.eval.offline import assert_local_endpoints
+
+    assert_local_endpoints(
+        "postgresql://u:p@127.0.0.2:5432/db", "file:./mlruns", "http://localhost:5000"
+    )
+    with pytest.raises(NetworkBlocked):
+        assert_local_endpoints("postgresql://u:p@db.example.com:5432/db")
+    with pytest.raises(NetworkBlocked):
+        assert_local_endpoints("http://0.0.0.0:5000")
