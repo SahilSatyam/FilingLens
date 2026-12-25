@@ -15,3 +15,5 @@ data/cache/
 
 mlflow.db
 
+.venv-gpu/
+

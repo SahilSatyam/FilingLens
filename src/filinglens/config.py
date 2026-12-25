@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,6 +23,9 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     embed_model: str = EMBED_MODEL_NAME
     embed_batch: int = 8
+    # cuda only for ingest embedding on a GPU host (owner decision 2026-12-25). Query embedding,
+    # rerank, cassettes and CI stay on CPU (R66).
+    embed_device: Literal["cpu", "cuda"] = "cpu"
     seed: int = 1234
     log_level: str = "INFO"
     deepseek_api_key: SecretStr = SecretStr("")

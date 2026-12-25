@@ -1,4 +1,6 @@
-"""bge-small embeddings on CPU. Model loads once per process."""
+"""bge-small embeddings. CPU by default; EMBED_DEVICE=cuda is for ingest only. Model loads once
+per process. The model_id does not change with the device: vectors from CPU and GPU agree to
+float precision, not bit for bit."""
 
 from __future__ import annotations
 
@@ -17,7 +19,7 @@ DIM = 384
 
 
 class Embedder:
-    def __init__(self, model_name: str, batch_size: int, seed: int) -> None:
+    def __init__(self, model_name: str, batch_size: int, seed: int, device: str = "cpu") -> None:
         import torch
         from huggingface_hub import snapshot_download
         from sentence_transformers import SentenceTransformer
@@ -29,7 +31,10 @@ class Embedder:
         self.revision = path.name  # snapshot dir is named by the commit hash
         self.model_id = f"{model_name}@{self.revision}"
         self.batch_size = batch_size
-        self._model: Any = SentenceTransformer(str(path), device="cpu")
+        if device == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("EMBED_DEVICE=cuda but no CUDA device is available")
+        self.device = device
+        self._model: Any = SentenceTransformer(str(path), device=device)
         self._model.max_seq_length = 512
 
     def token_count(self, text: str) -> int:
@@ -60,4 +65,4 @@ class Embedder:
 def get_embedder() -> Embedder:
     s = get_settings()
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    return Embedder(s.embed_model, s.embed_batch, s.seed)
+    return Embedder(s.embed_model, s.embed_batch, s.seed, s.embed_device)
