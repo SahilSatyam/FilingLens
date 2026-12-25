@@ -10,6 +10,8 @@ chunker version, RRF and search parameters, top-k, prompt versions). Flow:
 from __future__ import annotations
 
 import json
+import os
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -170,9 +172,14 @@ class ConfigProvider:
         refresh_s: float = REFRESH_S,
         fetch: Callable[[str], tuple[int, RetrieverArtifact]] = fetch_alias,
         clock: Callable[[], float] = time.monotonic,
+        background: bool = False,
     ) -> None:
+        # Short MLflow timeouts: a registry outage must not stall requests.
+        os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "1")
+        os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "5")
         self.alias, self.cache, self.refresh_s = alias, cache, refresh_s
-        self._fetch, self._clock = fetch, clock
+        self._fetch, self._clock, self._background = fetch, clock, background
+        self._lock = threading.Lock()
         self._art: RetrieverArtifact | None = None
         self.version: int | None = None
         self.status = "file-default"
@@ -188,12 +195,23 @@ class ConfigProvider:
         except (OSError, ValueError, KeyError):
             pass
 
+    def refresh_now(self) -> None:
+        """Blocking refresh (used at startup and in tests)."""
+        if self._lock.acquire(blocking=False):
+            try:
+                self._refresh()
+            finally:
+                self._lock.release()
+
     def _refresh(self) -> None:
         self._at = self._clock()
         try:
             v, art = self._fetch(self.alias)
         except Exception as e:  # noqa: BLE001 - MLflow down or alias unset: keep the last good one
-            log.warning("retriever alias fetch failed", extra={"error": type(e).__name__})
+            log.warning(
+                "retriever alias fetch failed",
+                extra={"error": type(e).__name__, "detail": str(e)[:160]},
+            )
             if self._art is not None:
                 self.status = f"degraded v{self.version} (cached)"
             return
@@ -205,7 +223,11 @@ class ConfigProvider:
 
     def get(self) -> RetrievalConfig:
         if self._clock() - self._at >= self.refresh_s:
-            self._refresh()
+            if self._background:  # never block a request on MLflow
+                self._at = self._clock()
+                threading.Thread(target=self.refresh_now, daemon=True).start()
+            else:
+                self.refresh_now()
         if self._art is not None:
             return self._art.retrieval
         return RetrievalConfig.model_validate_json(DEFAULT_CONFIG.read_text("utf-8"))

@@ -111,3 +111,29 @@ def test_provider_falls_back_to_file_default_when_nothing_is_registered(tmp_path
 
     p = reg.ConfigProvider(cache=tmp_path / "none.json", fetch=fetch, clock=lambda: 0.0)
     assert p.get().rerank_n == 30 and p.status == "file-default" and p.version is None
+
+
+def test_background_refresh_never_blocks_a_request(tmp_path: Path) -> None:
+    import threading
+
+    gate = threading.Event()
+    started = threading.Event()
+
+    def slow_fetch(alias: str) -> tuple[int, reg.RetrieverArtifact]:
+        started.set()
+        gate.wait(5)  # MLflow hangs
+        return 9, art(rerank_n=11)
+
+    now = [0.0]
+    p = reg.ConfigProvider(
+        cache=tmp_path / "bg.json", refresh_s=60, fetch=slow_fetch, clock=lambda: now[0],
+        background=True,
+    )  # fmt: skip
+    assert p.get().rerank_n == 30  # answered at once from the file default, fetch still running
+    assert started.wait(2)
+    gate.set()
+    for _ in range(50):  # the refresh lands without a request waiting for it
+        if p.version == 9:
+            break
+        threading.Event().wait(0.05)
+    assert p.version == 9 and p.get().rerank_n == 11 and p.status == "ok v9"

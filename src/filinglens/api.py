@@ -32,7 +32,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         from filinglens.llmops.registry import ConfigProvider
         from filinglens.retrieval.rerank import get_reranker
 
-        provider = ConfigProvider()
+        provider = ConfigProvider(background=True)
+        provider.refresh_now()  # first load at startup, bounded by the short MLflow timeouts
         app.state.provider = provider
         mode = os.environ.get("LLM_MODE", "live")
         app.state.pipeline = Pipeline(

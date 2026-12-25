@@ -116,8 +116,9 @@ def rollback_cmd() -> None:
 @app.command("show")
 def show_cmd() -> None:
     c = reg.client()
+    typer.echo(f"aliases: {dict(c.get_registered_model(reg.MODEL).aliases)}")
     for v in c.search_model_versions(f"name='{reg.MODEL}'"):
-        typer.echo(f"v{v.version} aliases={v.aliases} tags={v.tags}")
+        typer.echo(f"v{v.version} tags={dict(v.tags)}")
 
 
 if __name__ == "__main__":

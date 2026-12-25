@@ -10,6 +10,8 @@ x-app-env: &app-env
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   PORTKEY_URL: http://portkey:8787
   MLFLOW_TRACKING_URI: http://mlflow:5000
+  MLFLOW_HTTP_REQUEST_MAX_RETRIES: "1"
+  MLFLOW_HTTP_REQUEST_TIMEOUT: "5"
   DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
   GENERATOR_MODEL: ${GENERATOR_MODEL:-deepseek-chat}
   JUDGE_MODEL: ${JUDGE_MODEL:-deepseek-reasoner}
@@ -81,6 +83,7 @@ services:
       mlflow server --host 0.0.0.0 --port 5000
       --backend-store-uri postgresql://filinglens:${POSTGRES_PASSWORD}@postgres:5432/mlflow
       --artifacts-destination /mlartifacts
+      --allowed-hosts mlflow,mlflow:5000,localhost:*,127.0.0.1:*
     volumes:
       - mlartifacts:/mlartifacts
     ports: ["5000:5000"]
@@ -105,3 +108,5 @@ services:
 volumes:
   pgdata:
   mlartifacts:
+
+
