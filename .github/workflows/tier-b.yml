@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.11"}
+        with: {python-version: "3.12"}
       - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
       - run: alembic upgrade head
       - run: python -m filinglens.eval fixture-load
@@ -43,3 +43,4 @@ jobs:
           path: |
             eval/out/metrics.json
             mlruns
+

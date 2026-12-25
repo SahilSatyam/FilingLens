@@ -26,7 +26,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U filinglens -d filinglens"]
       interval: 5s
@@ -35,7 +35,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -66,7 +66,7 @@ services:
     image: filinglens-app
     command: uvicorn filinglens.api:app --host 0.0.0.0 --port 8000
     environment: *app-env
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     depends_on:
       worker: {condition: service_started}
     healthcheck:
@@ -86,7 +86,7 @@ services:
       --allowed-hosts mlflow,mlflow:5000,localhost:*,127.0.0.1:*
     volumes:
       - mlartifacts:/mlartifacts
-    ports: ["5000:5000"]
+    ports: ["127.0.0.1:5000:5000"]
     depends_on:
       postgres: {condition: service_healthy}
     healthcheck:
@@ -98,7 +98,7 @@ services:
 
   portkey:
     image: portkeyai/gateway:1.15.2
-    ports: ["8787:8787"]
+    ports: ["127.0.0.1:8787:8787"]
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8787/ || exit 1"]
       interval: 10s
@@ -108,5 +108,6 @@ services:
 volumes:
   pgdata:
   mlartifacts:
+
 
 

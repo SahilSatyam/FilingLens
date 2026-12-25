@@ -15,7 +15,10 @@ import sys
 from pathlib import Path
 
 PATTERNS = {
-    "sk- key": re.compile(r"sk-[A-Za-z0-9]{20,}"),
+    "sk- key": re.compile(r"sk-[A-Za-z0-9_\-]{20,}"),
+    "github token": re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}"),
+    "aws access key": re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     "bearer token": re.compile(r"Bearer\s+[A-Za-z0-9._\-]{24,}"),
     "api key assignment": re.compile(
         r"(?i)\b[A-Z0-9_]*API_KEY\s*[=:]\s*[\"']?(?=[A-Za-z_\-]*\d)[A-Za-z0-9_\-]{16,}"

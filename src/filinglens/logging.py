@@ -9,7 +9,9 @@ import sys
 from typing import Any
 
 _RESERVED = set(logging.makeLogRecord({}).__dict__) | {"message", "asctime"}
-_SECRET = re.compile(r"(sk-[A-Za-z0-9]{16,}|Bearer\s+\S+)")
+_SECRET = re.compile(
+    r"(sk-[A-Za-z0-9_\-]{16,}|Bearer\s+\S+|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16})"
+)
 
 
 class JsonFormatter(logging.Formatter):

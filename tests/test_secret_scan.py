@@ -27,6 +27,9 @@ def test_scan_finds_key_shapes_and_skips_names_only() -> None:
     assert scan.scan_text("DEEPSEEK_API_KEY=" + "k9" + "z" * 18, "f.env")
     assert not scan.scan_text("DEEPSEEK_API_KEY=", ".env.example")
     assert not scan.scan_text("api_key = get_secret_value()", "f.py")
+    assert scan.scan_text("k = " + "sk-proj-" + "Ab12" * 6, "f.py")  # hyphenated key
+    assert scan.scan_text("t = " + "ghp_" + "x" * 36, "f.py")
+    assert scan.scan_text("-----BEGIN RSA " + "PRIVATE KEY-----", "id_rsa")
     assert not scan.scan_text(f"x = '{fake}'  # secret-scan: allow", "f.py")
 
 
@@ -50,3 +53,11 @@ def test_baseline_rule() -> None:
     assert base.check(True, "r1", "Updates baseline from run r1")[0]
     assert not base.check(True, "r1", "no id here")[0]
     assert not base.check(True, None, "anything")[0]
+
+
+def test_baseline_rule_needs_a_new_run_id_for_new_numbers() -> None:
+    old = {"run_id": "r1", "metrics": {"mrr": 0.6}, "floors": {}, "counts": {}}
+    edited = {**old, "metrics": {"mrr": 0.9}}
+    assert not base.check(True, "r1", "cites r1", old, edited)[0]
+    assert base.check(True, "r2", "cites r2", old, {**edited, "run_id": "r2"})[0]
+    assert base.check(True, "r1", "cites r1", old, {**old, "notes": {"x": "y"}})[0]
