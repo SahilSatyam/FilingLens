@@ -1,9 +1,9 @@
 {
- "run_id": "8f3ba4d0217c493fa03cbdd35a0fc3e3",
+ "run_id": "6eb14833dd9443df92a44a5b29fa8757",
  "tier": "A",
- "dataset_hash": "b515cd6748cb4927870f9300f50a01413a0e1ea9d6c53f654232d0a2244c8260",
- "git_sha": "2abd9bbe751e5858ce6784c61b915d04363ea571",
- "created": "2026-12-25",
+ "dataset_hash": "ff19b18ac48c9dc3f6cd09e80d2747949afa6677d71f6ce1eecfb2ca40725a94",
+ "git_sha": "09026fdaea5284c42dbfa4bcd3aae6be9fd555fb",
+ "created": "2026-12-26",
  "metrics": {
   "recall_at_10": 0.763889,
   "mrr": 0.604861,
@@ -43,6 +43,6 @@
  },
  "notes": {
   "floor_rule": "floor = baseline minus 0.1",
-  "note": "Baseline after the review fixes (figure check in the verifier, canaries, split and answered_rate gates). Tier A replay, fixture DB, exact search. Previous baseline run 8bdac1da4e534328a7d1918f4bf2c42a. test_* floors are the owner's R50 numbers; other floors are baseline minus 0.10, an assumption pending owner confirmation."
+  "note": "Same metrics as run 8f3ba4d0217c493fa03cbdd35a0fc3e3; regenerated because the dataset hash now normalizes line endings (Windows and Linux agree). Tier A replay, fixture DB, exact search. test_* floors are the owner's R50 numbers; other floors are baseline minus 0.10 (owner confirmed 2026-12-25)."
  }
 }
