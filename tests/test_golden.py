@@ -78,3 +78,23 @@ def test_duplicate_ids_rejected(tmp_path: Path) -> None:
     p.write_text(line + "\n" + line + "\n")
     with pytest.raises(ValueError):
         load_dataset(p)
+
+
+def test_committed_golden_set_matches_frozen_text() -> None:
+    """Every gold quote in eval/golden/v1.jsonl equals the filing text at its offsets. [R38]"""
+    from pathlib import Path
+
+    import pytest
+
+    from filinglens.eval.frozen import all_frozen_texts
+    from filinglens.eval.golden import load_dataset, summarize, validate_offsets
+
+    raw = Path("data/raw")
+    if not raw.exists() or not any(raw.glob("*.html.gz")):
+        pytest.skip("raw filings not cached in data/raw")
+    qs = load_dataset(Path("eval/golden/v1.jsonl"))
+    texts = {a: t for a, (t, _) in all_frozen_texts().items()}
+    assert validate_offsets(qs, texts) == []
+    s = summarize(qs)
+    assert s["total"] == 40 and s["split:dev"] == 10 and s["split:test"] == 30
+    assert s["type:unanswerable"] >= 4
