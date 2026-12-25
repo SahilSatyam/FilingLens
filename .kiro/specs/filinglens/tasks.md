@@ -8,16 +8,16 @@ Rules for every task: tests ship with the code; `ruff`, `mypy --strict`, `pytest
 
 Goal: the 6 filings are downloaded, split into Items and chunks, embedded, and stored, repeatably.
 
-- [ ] T1.1 Repo skeleton: `pyproject.toml` (Python 3.11, pinned deps), `ruff`/`mypy` config, structured JSON logging, settings via Pydantic from env, `.env.example` (all vars, no values). [R62, R63, R65]
-- [ ] T1.2 `docker-compose.yml` with `postgres` (pgvector image, pinned), `redis`, `worker`, `api` (stub `/healthz`), `mlflow`, `portkey`. Second database `mlflow` created at init. [R61, R52]
-- [ ] T1.3 Alembic migration for `filings`, `sections`, `chunks`, `embeddings`, `dead_letters`, `llm_calls`, `eval_runs`, `eval_results`. Test: apply on an empty DB, assert schema. [R68, R6, R12, R13]
-- [ ] T1.4 EDGAR client: `User-Agent`, gzip, shared 5 rps throttle, disk cache by accession. Test with a local HTTP stub (unit) and one live fetch of the 6 filings (manual). [R2, R3, R4]
-- [ ] T1.5 Parser: edgartools Item split with the lxml fallback; TOC flag; empty/short Item warning and `needs_review`. Log Item lengths for all 6 filings. [R1, R5, R11, R26]
-- [ ] T1.6 Chunker: section-aware prose chunks (~400 tokens), table-per-chunk, row-group split with repeated header and units, breadcrumb, offsets, `chunker_version`, `chunk_hash`. Unit tests on hand-built HTML covering: table with units, table over the limit, Item boundary, footnote attached. [R5-R10, R12]
-- [ ] T1.7 Embedding module: bge-small with query prefix for queries only, batch, model loaded once, `model_id` includes revision. [R13, R18, R66]
-- [ ] T1.8 Celery app and the five tasks of design section 3, with `acks_late`, retry policy, dead letters, status transitions. [R14-R16]
-- [ ] T1.9 CLI `ingest --all` and `ingest --accession`. Integration test: ingest a small fixture filing twice against real Postgres, assert row counts and hashes are unchanged on the second run. [R12]
-- [ ] T1.10 Verify the Portkey OSS image: start it, send one OpenAI-style request to DeepSeek with the real key, record the header names that worked in `docs/runbook.md`. [R28]
+- [x] T1.1 Repo skeleton: `pyproject.toml` (Python 3.11, pinned deps), `ruff`/`mypy` config, structured JSON logging, settings via Pydantic from env, `.env.example` (all vars, no values). [R62, R63, R65]
+- [x] T1.2 `docker-compose.yml` with `postgres` (pgvector image, pinned), `redis`, `worker`, `api` (stub `/healthz`), `mlflow`, `portkey`. Second database `mlflow` created at init. [R61, R52]
+- [x] T1.3 Alembic migration for `filings`, `sections`, `chunks`, `embeddings`, `dead_letters`, `llm_calls`, `eval_runs`, `eval_results`. Test: apply on an empty DB, assert schema. [R68, R6, R12, R13]
+- [x] T1.4 EDGAR client: `User-Agent`, gzip, shared 5 rps throttle, disk cache by accession. Test with a local HTTP stub (unit) and one live fetch of the 6 filings (manual). [R2, R3, R4]
+- [x] T1.5 Parser: edgartools Item split with the lxml fallback; TOC flag; empty/short Item warning and `needs_review`. Log Item lengths for all 6 filings. [R1, R5, R11, R26]
+- [x] T1.6 Chunker: section-aware prose chunks (~400 tokens), table-per-chunk, row-group split with repeated header and units, breadcrumb, offsets, `chunker_version`, `chunk_hash`. Unit tests on hand-built HTML covering: table with units, table over the limit, Item boundary, footnote attached. [R5-R10, R12]
+- [x] T1.7 Embedding module: bge-small with query prefix for queries only, batch, model loaded once, `model_id` includes revision. [R13, R18, R66]
+- [x] T1.8 Celery app and the five tasks of design section 3, with `acks_late`, retry policy, dead letters, status transitions. [R14-R16]
+- [x] T1.9 CLI `ingest --all` and `ingest --accession`. Integration test: ingest a small fixture filing twice against real Postgres, assert row counts and hashes are unchanged on the second run. [R12]
+- [x] T1.10 Verify the Portkey OSS image: start it, send one OpenAI-style request to DeepSeek with the real key, record the header names that worked in `docs/runbook.md`. [R28]
 
 **M1 verification checks**
 1. `docker compose up` starts all 6 services healthy from a clean checkout. [R61]

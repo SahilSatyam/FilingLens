@@ -17,7 +17,7 @@ while true; do
   sleep 1
 done
 scripts/local_stack.sh worker-kill
-echo "KILLED worker with embeddings=$(count) of 3002 (partial)"
+echo "KILLED worker with embeddings=$(count) (partial, total is 2693)"
 sleep 3
 echo "after kill, still embeddings=$(count)"
 scripts/local_stack.sh worker-start
