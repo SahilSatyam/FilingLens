@@ -1,0 +1,40 @@
+{
+ "run_id": "8bdac1da4e534328a7d1918f4bf2c42a",
+ "tier": "A",
+ "dataset_hash": "b515cd6748cb4927870f9300f50a01413a0e1ea9d6c53f654232d0a2244c8260",
+ "git_sha": "d3a5440743d10811224b885f402c59e693fd4075",
+ "created": "2026-12-25",
+ "metrics": {
+  "recall_at_10": 0.763889,
+  "mrr": 0.604861,
+  "groundedness": 0.967742,
+  "citation_precision": 0.729167,
+  "abstention_rate": 1.0
+ },
+ "counts": {
+  "questions": 40,
+  "answerable_scored": 36,
+  "hit_at_10": 29,
+  "claims": 62,
+  "claims_supported": 60,
+  "answered": 32,
+  "refused": 0,
+  "wrongly_not_disclosed": 4,
+  "cited_chunks": 48,
+  "unanswerable": 4,
+  "abstention_clean": 4
+ },
+ "floors": {
+  "recall_at_10": 0.663889,
+  "mrr": 0.504861,
+  "groundedness": 0.867742,
+  "citation_precision": 0.629167,
+  "abstention_rate": 0.9,
+  "test_recall_at_10": 0.6,
+  "test_mrr": 0.53
+ },
+ "notes": {
+  "floor_rule": "floor = baseline minus 0.1",
+  "note": "First baseline. Tier A replay on the fixture DB (exact search). Cassettes recorded by run 37907866871e424686c4aab1679c2067. test_* floors are the owner's R50 numbers; the other floors are baseline minus 0.10, an assumption for generation metrics pending owner confirmation."
+ }
+}
