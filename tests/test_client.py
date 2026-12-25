@@ -18,7 +18,9 @@ def fake_sdk(calls: list[dict[str, Any]]) -> Any:
         return SimpleNamespace(
             model="deepseek-flash",
             choices=[SimpleNamespace(message=msg)],
-            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=3),
+            usage=SimpleNamespace(
+                prompt_tokens=10, completion_tokens=3, model_extra={"prompt_cache_hit_tokens": 4}
+            ),
         )
 
     return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
@@ -48,6 +50,17 @@ def test_record_writes_cassette_and_second_call_hits_it(tmp_path: Path) -> None:
     assert a.status == "ok" and b.status == "cassette_hit" and len(calls) == 1
     assert a.content == b.content and a.model == "deepseek-flash"
     assert len(list(tmp_path.glob("*.json"))) == 1
+
+
+def test_cost_and_cache_tokens_recorded_and_replay_costs_nothing(tmp_path: Path) -> None:
+    calls: list[dict[str, Any]] = []
+    c = make("record", tmp_path, calls)
+    a = c.chat_json(**KW)
+    # 4 cache-hit tokens at 0.006, 6 miss at 0.30, 3 output at 1.20 (USD per 1M, peak)
+    assert a.cache_hit_tokens == 4
+    assert a.cost_usd == pytest.approx((4 * 0.006 + 6 * 0.30 + 3 * 1.20) / 1e6)
+    b = c.chat_json(**KW)
+    assert b.status == "cassette_hit" and b.cost_usd == 0.0 and b.cache_hit_tokens == 4
 
 
 def test_replay_never_calls_network_and_misses_raise(tmp_path: Path) -> None:

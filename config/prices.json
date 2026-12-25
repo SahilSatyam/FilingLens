@@ -1,0 +1,15 @@
+{
+  "source": "Owner's price table of 2026-12-25 (USD per 1M tokens). Not read from the provider.",
+  "rate_card": "peak",
+  "note": "Peak rates are always used, so every cost is an upper bound. Off-Peak is kept for reference.",
+  "models": {
+    "deepseek-flash": {
+      "peak": {"cache_hit_in": 0.006, "cache_miss_in": 0.30, "out": 1.20},
+      "off_peak": {"cache_hit_in": 0.003, "cache_miss_in": 0.15, "out": 0.60}
+    },
+    "deepseek-v4-pro": {
+      "peak": {"cache_hit_in": 0.044, "cache_miss_in": 1.32, "out": 3.96},
+      "off_peak": {"cache_hit_in": 0.022, "cache_miss_in": 0.66, "out": 1.98}
+    }
+  }
+}

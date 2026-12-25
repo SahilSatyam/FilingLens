@@ -17,3 +17,4 @@ Set: `eval/judge_calibration.jsonl`, 42 (claim, context) pairs built by `scripts
 
 ## Status
 The judge does **not** gate anything yet (R43). It gates only after the owner approves the labels and names an agreement level. Groundedness numbers in `m3_summary.md` are informational. The judge and the generator are the same underlying model (`deepseek-flash`), so family bias is not removed by calibration.
+

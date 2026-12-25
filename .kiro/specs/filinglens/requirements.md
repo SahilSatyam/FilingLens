@@ -60,7 +60,7 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 **R24** (performance, target) Retrieval (embed query, hybrid SQL, rerank) shall have p95 latency of 2.5 s or less on the 6-filing corpus on a CPU-only laptop, with rerank (`rerank_n=30`) at 2.4 s or less. Measured in M2 (test split, 27 queries, OR config): total p50 1.96 s, p95 2.50 s; rerank p50 1.87 s, p95 2.38 s. Owner accepted these values (2026-12-25); no retune.
 
-**R25** (performance, target) The end-to-end `query_10k_diligence` call shall have p95 latency of 15 s or less with DeepSeek generation (network bound). Guess; measure in M3.
+**R25** (performance, target) The end-to-end `query_10k_diligence` call shall have p95 latency of 3.4 s or less with DeepSeek generation (network bound). Measured in M3 on the dev split, 10 live queries, judge calls excluded: p50 2.77 s, p95 3.34 s. Owner accepted 3.34 s on 2026-12-25 and is not optimising timings.
 
 **R26** (ubiquitous) The system shall exclude table-of-contents and cross-reference-only chunks from results (flagged at ingest, filtered at query).
 
@@ -100,7 +100,7 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 **R42** (ubiquitous) The system shall judge groundedness per claim with enum verdicts (`supported`, `contradicted`, `not_in_context`) and a verbatim evidence quote that code verifies. Scores are computed in code, not by the LLM.
 
-**R43** (ubiquitous) The judge shall run at temperature 0, with results cached by input hash. Judge calibration against 30 to 50 hand-labeled pairs shall be recorded before the judge score gates anything.
+**R43** (ubiquitous) The judge shall run at temperature 0, with results cached by input hash. Judge calibration against 30 to 50 hand-labeled pairs shall be recorded before the judge score gates anything. The owner set the agreement level at 0.90 (accuracy against the approved labels); the judge may gate at agreement >= 0.90. Measured: 0.976 on 42 pairs (see docs/reports/m3_judge_calibration.md for the limits of this evidence).
 
 **R44** (ubiquitous) The system shall make the dataset hash and version part of every eval run record. No tuning shall use the test split.
 
@@ -169,4 +169,5 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 7. **`hnsw.iterative_scan`** is unverified at the pinned pgvector image.
 8. **Data egress:** chunk text goes to DeepSeek (a third party, outside the box). Filings are public, so low impact, but the owner should confirm.
 9. **Cassette staleness:** any prompt or chunker change invalidates cassettes and needs a live re-record (costs DeepSeek tokens).
+
 

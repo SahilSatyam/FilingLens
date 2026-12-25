@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict
 
 from filinglens.config import Settings, get_settings
 from filinglens.db import connect
+from filinglens.llmops.pricing import estimate_cost
 from filinglens.logging import get_logger
 
 log = get_logger(__name__)
@@ -52,6 +53,8 @@ class LLMResult(BaseModel):
     latency_ms: int
     status: str  # ok | cassette_hit
     cassette_key: str
+    cache_hit_tokens: int | None = None
+    cost_usd: float | None = None  # upper bound from config/prices.json; 0 for a cassette hit
 
 
 def request_key(model: str, system: str, user: str, temperature: float, max_tokens: int) -> str:
@@ -107,7 +110,9 @@ class LLMClient:
         path = self._path(key)
         if self.mode in ("record", "replay") and path.exists():
             d = json.loads(path.read_text(encoding="utf-8"))
-            res = LLMResult(**{**d["response"], "status": "cassette_hit", "latency_ms": 0})
+            res = LLMResult(
+                **{**d["response"], "status": "cassette_hit", "latency_ms": 0, "cost_usd": 0.0}
+            )
             self._log(purpose, res, key, prompt_version, trace_id, run_id)
             return res
         if self.mode == "replay":
@@ -136,14 +141,21 @@ class LLMClient:
             raise LLMUnavailable(f"http {e.status_code}") from e
         ms = int((time.perf_counter() - t0) * 1000)
         content = r.choices[0].message.content or ""
+        tin = r.usage.prompt_tokens if r.usage else None
+        tout = r.usage.completion_tokens if r.usage else None
+        extra = (r.usage.model_extra or {}) if r.usage else {}
+        hit = extra.get("prompt_cache_hit_tokens")
+        hit = int(hit) if isinstance(hit, int) else None
         res = LLMResult(
             content=content,
             model=r.model,
-            tokens_in=r.usage.prompt_tokens if r.usage else None,
-            tokens_out=r.usage.completion_tokens if r.usage else None,
+            tokens_in=tin,
+            tokens_out=tout,
             latency_ms=ms,
             status="ok",
             cassette_key=key,
+            cache_hit_tokens=hit,
+            cost_usd=estimate_cost(r.model, tin, tout, hit),
         )
         if self.mode == "record":
             self.cassette_dir.mkdir(parents=True, exist_ok=True)
@@ -156,7 +168,7 @@ class LLMClient:
                             "max_tokens": max_tokens,
                             "prompt_version": prompt_version,
                         },
-                        "response": res.model_dump(exclude={"status", "latency_ms"}),
+                        "response": res.model_dump(exclude={"status", "latency_ms", "cost_usd"}),
                     },
                     ensure_ascii=False,
                     indent=1,
@@ -176,8 +188,10 @@ class LLMClient:
         trace_id: str,
         run_id: str | None,
     ) -> None:
-        self._insert(purpose, res.model, key, prompt_version, res.tokens_in, res.tokens_out,
-                     res.latency_ms, res.status, trace_id, run_id)  # fmt: skip
+        self._insert(
+            purpose, res.model, key, prompt_version, res.tokens_in, res.tokens_out,
+            res.latency_ms, res.status, trace_id, run_id, res.cache_hit_tokens, res.cost_usd,
+        )  # fmt: skip
 
     def _log_error(
         self,
@@ -190,7 +204,10 @@ class LLMClient:
         t0: float,
     ) -> None:
         ms = int((time.perf_counter() - t0) * 1000)
-        self._insert(purpose, model, key, prompt_version, None, None, ms, "error", trace_id, run_id)
+        self._insert(
+            purpose, model, key, prompt_version, None, None, ms, "error", trace_id, run_id,
+            None, None,
+        )  # fmt: skip
 
     def _insert(
         self,
@@ -204,6 +221,8 @@ class LLMClient:
         status: str,
         trace_id: str,
         run_id: str | None,
+        cache_hit_tokens: int | None,
+        cost_usd: float | None,
     ) -> None:
         if not self.log_calls:
             return
@@ -211,9 +230,11 @@ class LLMClient:
             with connect(vector=False) as conn:
                 conn.execute(
                     """INSERT INTO llm_calls (purpose, model, prompt_hash, prompt_version,
-                           tokens_in, tokens_out, latency_ms, status, cost_usd, run_id, trace_id)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,NULL,%s,%s)""",
-                    [purpose, model, key, prompt_version, tin, tout, ms, status, run_id, trace_id],
-                )
+                           tokens_in, tokens_out, latency_ms, status, cost_usd, run_id, trace_id,
+                           cache_hit_tokens)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    [purpose, model, key, prompt_version, tin, tout, ms, status, cost_usd, run_id,
+                     trace_id, cache_hit_tokens],
+                )  # fmt: skip
         except Exception as e:  # noqa: BLE001 - logging must not break an answer
             log.warning("llm_calls insert failed", extra={"error": type(e).__name__})
