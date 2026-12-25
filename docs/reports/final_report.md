@@ -10,7 +10,7 @@ SEC 10-K diligence RAG: Celery ingest into Postgres/pgvector, hybrid retrieval w
    - The clean-clone test passed at commit `c37f234`. The commits after the review were not clean-clone tested.
    - The registry flow ran against the live stack before the review fixes. The new `tag-eval` binding and smoke quality check were not re-run against the live registry.
    - The Tier B run (N=3) ran locally before the review fixes, not in the nightly workflow.
-   - The API image was rebuilt after the review fixes. Only `/readyz` and one query were checked after that.
+   - The running API container predates the review fixes. A rebuild was started but not checked. The new API code is covered by unit tests only.
 
 ## Metrics (all from real runs, MLflow run IDs)
 ### Retrieval (M2, `filinglens-retrieval`)
@@ -95,3 +95,4 @@ A cheap middle path: run ingest embedding on the GPU outside compose, and keep s
 
 ## Architecture in one paragraph
 Six containers: postgres (pgvector), redis, worker, api, mlflow, portkey. Ingest: Celery tasks download (5 rps, cached), split Items, chunk tables and prose, embed with bge-small, and build a partial HNSW index. Query: embed, then one SQL for dense + OR-lexical + RRF, then MiniLM rerank of 30, then DeepSeek in JSON mode through Portkey, then the verifier (chunk ID, verbatim quote, ticker and year, figures in the quote). Answers are `answered`, `not_disclosed` or `refused`. Lifecycle: the retriever config is versioned in the MLflow registry with staging and production aliases. The API reads production every 60 s without blocking. Tier A replays cassettes offline on the frozen corpus and gates PRs; Tier B runs live nightly.
+
