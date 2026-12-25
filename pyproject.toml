@@ -1,0 +1,12 @@
+[project]
+name = "filinglens"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["celery[redis]", "psycopg[binary]", "pgvector", "rank-bm25", "sentence-transformers",
+  "langchain", "langgraph", "mlflow", "portkey-ai", "pydantic"]
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+[tool.ruff]
+line-length = 100
+[tool.pytest.ini_options]
+testpaths = ["tests"]
