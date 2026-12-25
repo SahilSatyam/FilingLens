@@ -75,9 +75,12 @@ def approved(qs: list[Question], split: Split | None = None) -> list[Question]:
 
 
 def dataset_hash(path: Path, text_hashes: Mapping[str, str]) -> str:
-    """sha256 over the dataset file bytes and the sorted (accession, text hash) pairs. [R44]"""
+    """sha256 over the dataset file and the sorted (accession, text hash) pairs. [R44]
+
+    Line endings are normalized to LF first, so a Windows checkout (CRLF) and a Linux checkout
+    give the same hash."""
     h = hashlib.sha256()
-    h.update(path.read_bytes())
+    h.update(path.read_bytes().replace(b"\r\n", b"\n"))
     for acc in sorted(text_hashes):
         h.update(f"\n{acc}={text_hashes[acc]}".encode())
     return h.hexdigest()

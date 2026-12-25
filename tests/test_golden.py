@@ -98,3 +98,10 @@ def test_committed_golden_set_matches_frozen_text() -> None:
     s = summarize(qs)
     assert s["total"] == 40 and s["split:dev"] == 10 and s["split:test"] == 30
     assert s["type:unanswerable"] >= 4
+
+
+def test_dataset_hash_ignores_line_endings(tmp_path: Path) -> None:
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    a.write_bytes(b'{"x": 1}\n{"y": 2}\n')
+    b.write_bytes(b'{"x": 1}\r\n{"y": 2}\r\n')
+    assert dataset_hash(a, {"A": "h"}) == dataset_hash(b, {"A": "h"})
