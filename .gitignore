@@ -8,3 +8,8 @@ data/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+eval/out/
+mlruns/
+data/cache/
+
