@@ -20,3 +20,8 @@ Setup. Dev split only, 9 answerable questions (one question = 11 points). Non-TO
 R27 says switch only if `ts_rank_cd` is clearly worse. It is worse on its own, but not clearly worse in the full pipeline, and BM25 needs a second Postgres image (pg_search is not in the pgvector image). That adds a service. **Keep `ts_rank_cd`. Do not add BM25.** The frozen config keeps `lexical_mode=websearch`, chosen by the pre-set rule on dev.
 
 Owner decision needed: the lexical leg is effectively off. Options: (a) accept it and remove the lexical leg later to keep the design simple; (b) switch the leg to the OR query in M3 and re-tune; (c) adopt BM25 and its image. With 9 dev questions none of these can be separated by data.
+
+
+## Update (2026-12-25)
+The owner later chose (b): the lexical leg uses OR matching (`lexical_mode=or`), no BM25. The frozen config is now OR. That choice was made after the first test run; see `m2_summary.md`.
+

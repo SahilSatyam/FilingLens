@@ -78,7 +78,7 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 **R32** (event) When any citation fails R31, the system shall drop that claim. If no claim remains, the system shall return `status = "refused"`.
 
-**R33** (event) When retrieval returns no chunk above the relevance floor, or the model returns no supported claim, the system shall return `status = "not_disclosed"` with no figures in the answer text.
+**R33** (event) [Partly met: no relevance floor is implemented; abstention rests on empty retrieval, the model and the verifier. Open item from the M4 review.] When retrieval returns no chunk above the relevance floor, or the model returns no supported claim, the system shall return `status = "not_disclosed"` with no figures in the answer text.
 
 **R34** (ubiquitous) The system shall report numbers with their units and period as written in the cited chunk. It shall not compute derived figures unless every input is cited.
 
@@ -114,7 +114,7 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 **R49** (ubiquitous) The baseline shall change only through an explicit PR that updates `metrics.baseline.json` with the run ID that produced it.
 
-**R50** (ubiquitous) Retrieval floors on the test split shall be Recall@10 >= 0.60 and MRR >= 0.53: the M2 measured values (websearch config: 0.704 and 0.628) minus a band of 0.10 approved by the owner on 2026-12-25. Floors for groundedness (>= 0.90) and citation precision (>= 0.90) stay guesses until the first M3 run, then the system shall replace them with the measured baseline minus a band the owner approves.
+**R50** (ubiquitous) Retrieval floors on the test split shall be Recall@10 >= 0.60 and MRR >= 0.53: the M2 measured values (websearch config: 0.704 and 0.628) minus a band of 0.10 approved by the owner on 2026-12-25. Floors for the other gated metrics (groundedness, citation precision, abstention, answered rate, pooled and split recall and MRR) are the Tier A baseline (run 8f3ba4d0217c493fa03cbdd35a0fc3e3) minus 0.10, recorded in metrics.baseline.json. That band is a proposal pending owner approval. Note: the test-split numbers were tuned on test (see docs/reports/final_report.md).
 
 **R51** (ubiquitous) Every reported metric shall come from a real run recorded in MLflow. No fabricated or hand-typed benchmark numbers.
 
@@ -169,5 +169,6 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 7. **`hnsw.iterative_scan`** is unverified at the pinned pgvector image.
 8. **Data egress:** chunk text goes to DeepSeek (a third party, outside the box). Filings are public, so low impact, but the owner should confirm.
 9. **Cassette staleness:** any prompt or chunker change invalidates cassettes and needs a live re-record (costs DeepSeek tokens).
+
 
 

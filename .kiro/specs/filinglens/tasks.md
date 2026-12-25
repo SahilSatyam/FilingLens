@@ -59,6 +59,8 @@ Goal: hybrid retrieval works, is measured on an owner-approved golden set, and t
 
 ## M3: Generation, citations and the API
 
+**Status: closed 2026-12-25.** Owner decisions applied (judge labels approved, agreement level 0.90, R25 = 3.34 s, price table). Evidence: `docs/reports/m3_summary.md`. Informational only, not gating on their own: latency, cost, per-question citation counts. Groundedness gates via the baseline, with the bias caveat in the final report.
+
 Goal: grounded answers through DeepSeek and Portkey, verified in code, served by FastAPI and as a LangChain tool.
 
 - [x] T3.1 LLM client: OpenAI SDK to Portkey, headers per design section 7, `llm_calls` logging, key redaction, replay/record mode switch. [R28, R35, R36, R62]
@@ -84,17 +86,19 @@ Goal: grounded answers through DeepSeek and Portkey, verified in code, served by
 
 ## M4: Lifecycle, CI gate and hardening
 
+**Status: tasks done 2026-12-25; checks recorded in `docs/reports/m4_summary.md`.** Not closed by a real GitHub run: CI (checks 1, 7 on a PR, check 4 as the nightly job) was never run on GitHub. Check 1's `ef_search=1` example cannot fail Tier A (exact search on the fixture); a broken RRF weight run was used instead.
+
 Goal: promotions and PRs are gated by real, reproducible evaluation.
 
-- [ ] T4.1 Eval CLI (`run --tier`), MLflow logging, dataset hash, seeds. [R44, R51, R64]
-- [ ] T4.2 Cassette record/replay with `CassetteMiss`; socket-blocking fixture for Tier A. [R45, R46]
-- [ ] T4.3 Fixture DB for Tier A (frozen chunks and vectors from a real run, committed or built deterministically) and the flat exact search switch. [R46]
-- [ ] T4.4 Gate script: hard gates, baseline compare with 0.02 tolerance, exit codes. Tests: pass, each hard-gate failure, tolerance edge. [R45, R47]
-- [ ] T4.5 First baseline: run on the approved set, write `metrics.baseline.json` with the run ID, set floors with the owner. [R49, R50]
-- [ ] T4.6 CI workflow Tier A on PR; Tier B workflow nightly/manual, N=3, drift alert. [R46, R48]
-- [ ] T4.7 Registry scripts: register, tag, alias `staging`, smoke test, alias `production`, rollback. API loads by alias with cached fallback. [R53-R56]
-- [ ] T4.8 `docs/runbook.md` updated to match what was built, and every command in it run once. [R56]
-- [ ] T4.9 Secret scan in pre-commit and CI. [R62]
+- [x] T4.1 Eval CLI (`run --tier`), MLflow logging, dataset hash, seeds. [R44, R51, R64]
+- [x] T4.2 Cassette record/replay with `CassetteMiss`; socket-blocking fixture for Tier A. [R45, R46]
+- [x] T4.3 Fixture DB for Tier A (frozen chunks and vectors from a real run, committed or built deterministically) and the flat exact search switch. [R46]
+- [x] T4.4 Gate script: hard gates, baseline compare with 0.02 tolerance, exit codes. Tests: pass, each hard-gate failure, tolerance edge. [R45, R47]
+- [x] T4.5 First baseline: run on the approved set, write `metrics.baseline.json` with the run ID, set floors with the owner. [R49, R50]
+- [x] T4.6 CI workflow Tier A on PR; Tier B workflow nightly/manual, N=3, drift alert. [R46, R48]
+- [x] T4.7 Registry scripts: register, tag, alias `staging`, smoke test, alias `production`, rollback. API loads by alias with cached fallback. [R53-R56]
+- [x] T4.8 `docs/runbook.md` updated to match what was built, and every command in it run once. [R56]
+- [x] T4.9 Secret scan in pre-commit and CI. [R62]
 
 **M4 verification checks**
 1. A PR that degrades retrieval (for example `ef_search=1` or RRF weights broken) fails Tier A. A no-op PR passes. Both runs linked from the PR. [R47]
@@ -119,6 +123,7 @@ Every R1 to R68 appears in at least one task (a range such as R5-R10 covers each
 5. **Small test set (30 test questions)**: differences under about 3 points are noise. The 0.02 tolerance can pass or fail on one question flip; the gate reports counts and the owner decides borderline cases.
 6. **Family bias** in the judge (same vendor as the generator) is not removed by calibration. State it in the final report.
 7. **Compose boot time and RAM** on the owner's machine are unknown; Postgres, Redis, MLflow, Portkey, a worker and an API with two models loaded could be heavy.
+
 
 
 

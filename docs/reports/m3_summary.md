@@ -21,7 +21,7 @@ Notes. Dev has 9 answerable questions, so one question is 11 points. Groundednes
 1. Five sample questions through the API: schema-valid, every quote a verbatim substring of its chunk read from the database (`scripts/m3_check_answers.py`): **pass**, 5 of 5 plus 4 unanswerable. One answerable sample (q15) came back `not_disclosed`: a false abstention, not a wrong answer.
 2. All 4 unanswerable questions (q37 to q40) return `not_disclosed` with no figures: **pass**.
 3. Verifier unit tests for missing chunk ID, non-verbatim quote, wrong year or ticker, all claims dropped, empty retrieval: **pass** (`tests/test_verify.py`).
-4. `llm_calls` has one row per call (one API request added exactly one `generate` row with tokens and latency). Search for the DeepSeek key in repo files, git history, container logs, both Postgres databases, MLflow artifacts: **0 matches**. 54 cassette files hold no key: **pass**.
+4. `llm_calls` has one row per call (one API request added exactly one `generate` row with tokens and latency). Search for the DeepSeek key in repo files, git history, container logs, both Postgres databases, MLflow artifacts: **0 matches**. 54 cassette files (at the time; 133 after M4) hold no key: **pass**.
 5. Judge calibration agreement recorded: 41 of 42, kappa 0.964 against **draft** labels (`m3_judge_calibration.md`). **Owner must approve the labels and the agreement level.** Until then the judge does not gate.
 6. End-to-end p50 2.77 s, p95 3.34 s on dev (R25 target p95 15 s): measured. **Owner must confirm or revise R25.**
 7. Agent-style tool call (`scripts/langchain_smoke.py`): same output fields as REST: **pass**. The script calls the tool with a tool-call message; it does not run an LLM agent loop.
@@ -32,3 +32,4 @@ Notes. Dev has 9 answerable questions, so one question is 11 points. Groundednes
 2. Confirm R25 (measured p95 3.34 s).
 3. False abstentions: 1 of 9 answerable on dev and 1 in the 5-question API sample. Retrieval misses cause most of them (7 of 27 test questions had no hit in the top 10).
 4. DeepSeek prices are not configured, so `llm_calls.cost_usd` is NULL. Give the price table if cost is needed.
+

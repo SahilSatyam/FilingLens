@@ -1,6 +1,6 @@
 # FilingLens runbook
 
-Every command here was run once during M4 (2026-12-25) on a Windows 11 laptop with Docker Desktop, PowerShell, Python 3.12. Commands that were planned but never built are listed in section 9, so nobody tries them. Run Python commands from the repo root with `.venv` active (`uv venv .venv --python 3.12`, then the install line in section 1).
+Every local command here was run once during M4 (2026-12-25) on a Windows 11 laptop with Docker Desktop, PowerShell, Python 3.12. The GitHub workflows were not run (section 10). Commands that were planned but never built are listed in section 9, so nobody tries them. Run Python commands from the repo root with `.venv` active (`uv venv .venv --python 3.12`, then the install line in section 1).
 
 ## 1. Setup from a clean clone
 
@@ -20,8 +20,8 @@ Every command here was run once during M4 (2026-12-25) on a Windows 11 laptop wi
    `docker compose exec -T postgres psql -U filinglens -d filinglens -Atc "select count(*), md5(string_agg(chunk_hash,'' order by chunk_hash)) from chunks"`.
 7. Tests: set `DATABASE_URL` and `TEST_DATABASE_ADMIN_URL` (user `filinglens`, port 5432, databases `filinglens` and `postgres`), then `python -m pytest -q`.
 
-### Windows note: host ports that time out
-On this machine `127.0.0.1:5432` sometimes times out while the container is healthy (`wslrelay.exe` and Docker both listen on it). Use `127.0.0.2` for Postgres from the host: `postgresql://filinglens:<pw>@127.0.0.2:5432/filinglens`. For MLflow use `http://localhost:5000` (`127.0.0.2` is rejected by its host check). If another published port stops answering, `docker compose restart <service>` fixed it. Inside the compose network there is no problem. Python clients worked when `curl.exe` did not.
+### Host ports
+Compose publishes every port on `127.0.0.1` only. Use `127.0.0.1` or `localhost` from the host. (Before that change, `127.0.0.1:5432` sometimes timed out while `wslrelay.exe` also listened on it.) If another published port stops answering, `docker compose restart <service>` fixed it. Inside the compose network there is no problem. Python clients worked when `curl.exe` did not.
 
 ## 2. Ask a question
 ```
@@ -55,7 +55,7 @@ python -m filinglens.eval fixture-load
 $env:HF_HUB_OFFLINE = "1"; $env:MLFLOW_TRACKING_URI = "http://localhost:5000"
 python -m filinglens.eval run --tier A --name my-run
 ```
-It prints the metrics, the hard-gate counts and the gate result. Exit codes: 0 pass, 1 metric regression or floor failure, 2 hard-gate failure (including a cassette miss), 3 unusable baseline. A Tier A run takes about 4 to 5 minutes on CPU (retrieval and rerank dominate). Network use is blocked at the Python socket level; Postgres and MLflow on loopback are allowed.
+It prints the metrics, the hard-gate counts and the gate result. Exit codes: 0 pass, 1 metric regression or floor failure, 2 hard-gate failure (including a cassette miss or a failed verifier canary), 3 unusable baseline. Six verifier canaries (unknown chunk ID, edited quote, wrong ticker, wrong year, figure not in the quote, and one valid claim) run on every Tier A run, so a weakened verifier fails the gate. A Tier A run takes about 4 to 5 minutes on CPU (retrieval and rerank dominate). Network use is blocked at the Python socket level; Postgres and MLflow on loopback are allowed.
 
 Tier B (live DeepSeek, 3 repeats, mean and spread, then compared with the baseline for drift):
 `$env:PORTKEY_URL = "http://127.0.0.1:8787"; python -m filinglens.eval run --tier B --repeats 3 --name nightly`.
@@ -73,11 +73,11 @@ Rebuild after a re-ingest: `python -m filinglens.eval fixture-export` against th
 All commands: `python -m filinglens.llmops.registry_cli <command>` with `MLFLOW_TRACKING_URI` and `DATABASE_URL` set.
 
 1. `register [--config path]` creates a new `filinglens-retriever` version (config artifact: embedder, reranker, chunker version, RRF and search parameters, top-k, prompt versions).
-2. Run Tier A for that config (`run --tier A --config path --out eval/out/x.json`), then `tag-eval --version N --metrics eval/out/x.json` sets `eval_status=passed|failed` from the gate.
+2. Run Tier A for that config (`run --tier A --config path --out eval/out/x.json`), then `tag-eval --version N --metrics eval/out/x.json` sets `eval_status=passed|failed` from the gate. It refuses a metrics file from a run of another config.
 3. `promote --version N --alias staging` refuses unless `eval_status=passed` and the evaluated dataset hash equals the current one.
-4. `smoke --version N` retrieves for 3 fixed queries with that config and sets `smoke_status`.
+4. `smoke --version N` retrieves for 3 fixed queries with that config (full top-k), requires dev hit@10 >= 0.60, and sets `smoke_status`.
 5. `promote --version N --alias production` refuses unless N is in staging and smoke passed. It records the replaced version in tag `prev_production`.
-6. Rollback: `rollback` moves `production` back to the replaced version. No data change. The API picks the alias up within 60 s (refresh runs in the background, so requests never wait for MLflow). `show` lists aliases and tags.
+6. Rollback: `rollback` moves `production` back to the replaced version, and the prompt aliases back to that version's prompts. No data change. The API picks the alias up within 60 s (refresh runs in the background, so requests never wait for MLflow). `show` lists aliases and tags.
 
 Checked on 2026-12-25: version 2 (broken weights) was tagged `failed` and `staging` was refused; versions 1 and 3 passed; `production` went 1, then 3, then rolled back to 1.
 
@@ -102,4 +102,7 @@ Checked on 2026-12-25: version 2 (broken weights) was tagged `failed` and `stagi
 ## 10. Known limits
 - Tier A replay is deterministic on one machine. On another CPU or Python version the reranker could order two close chunks differently, which changes the prompt and gives a `cassette_miss`. CI was written but not run on GitHub (nothing was pushed from the build machine for that purpose), so this is untested.
 - The judge and the generator are the same model. Calibration does not remove that bias.
-- A drop of 0.02 is under one question on this set (one answerable question moves Recall@10 by 0.028 pooled, 0.037 on test). A single flip fails the gate; the gate prints counts so the owner can decide.
+- Tolerance 0.02 (R47) versus sample size: one answerable question moves Recall@10 by 0.028 pooled and 0.037 on test, so one retrieval flip fails. One claim moves groundedness by about 0.017 (1 of 60), so one bad claim does **not** fail the tolerance. `answered_rate` (1 of 36 = 0.028) catches a lost answer. The gate prints counts so the owner can decide borderline cases.
+- Tier A uses exact search on the fixture, so the HNSW index and `ef_search` are not tested there.
+- No relevance floor (R33): abstention depends on the model and the verifier.
+

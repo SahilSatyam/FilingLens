@@ -9,7 +9,7 @@ Host: Windows 11 laptop, CPU only, bge-small + MiniLM-L6, Postgres 16 + pgvector
 | Split | Questions | Recall@5 | Recall@10 | MRR | nDCG@10 | hit@5 | hit@10 | MLflow run |
 |---|---|---|---|---|---|---|---|---|
 | dev | 9 | 0.611 | 0.778 | 0.529 | 0.555 | 6 | 8 | `78563a711d89425c8c09ec3b172256e3` |
-| test (run once) | 27 | 0.685 | 0.704 | 0.628 | 0.635 | 20 | 20 | `8e216c53d5e04a6e9f26f64cf632d5f7` |
+| test (first run) | 27 | 0.685 | 0.704 | 0.628 | 0.635 | 20 | 20 | `8e216c53d5e04a6e9f26f64cf632d5f7` |
 
 One test question is 3.7 points; one dev question is 11.1 points. Differences under about 10 points are noise at this size.
 
@@ -46,7 +46,7 @@ Reranker A/B: `docs/reports/m2_rerank_ab.md`. bge-reranker-base not adopted.
 - **R50:** band 0.10. Retrieval floors on test: Recall@10 >= 0.60, MRR >= 0.53.
 - **Lexical leg:** switched to OR matching (`lexical_mode=or`) in `eval/retrieval_config.json`. No BM25.
 
-Because the lexical mode changed after the first test run, the test split was run a second time (`--force`) with the new config. The change was an owner decision based on the dev lexical comparison, not tuned on test. Both runs are shown. The OR config is the frozen one from now on.
+**Correction (2026-12-25, after the independent review):** the test split was run twice. The owner chose OR matching after seeing the first test result, and on dev OR was slightly worse. So the second test run, and every later test number, is **tuned on test, not held out** (R44). Both runs are shown. The OR config is the frozen one from now on.
 
 | Run | Split | Lexical | Recall@5 | Recall@10 | MRR | nDCG@10 | hit@10 | p50 / p95 total ms | MLflow run |
 |---|---|---|---|---|---|---|---|---|---|
@@ -55,3 +55,4 @@ Because the lexical mode changed after the first test run, the test split was ru
 | test, second | test (27) | OR | 0.759 | 0.778 | 0.634 | 0.659 | 22 | 1956 / 2502 | `39394f5f817248a298377c7399808524` |
 
 Both test runs pass the floors (Recall@10 >= 0.60, MRR >= 0.53). On dev, OR was slightly lower than websearch (Recall@10 0.722 against 0.778, one question); on test it was higher (0.778 against 0.704, two questions). Both gaps are within noise at these sizes. The SQL stage rose from about 15 ms to about 76 ms p50 with OR matching.
+
