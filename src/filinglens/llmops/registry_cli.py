@@ -19,6 +19,7 @@ import typer
 from filinglens.llmops import registry as reg
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
+SMOKE_MIN_HIT_RATE = 0.60
 SMOKE_QUERIES = [
     "What are the main risk factors the company describes?",
     "How much did net sales change compared with the prior year?",
@@ -59,6 +60,13 @@ def tag_eval_cmd(
     cur = json.loads(metrics.read_text("utf-8"))
     if cur["tier"] != "A":
         raise typer.BadParameter("tag from a Tier A run")
+    art = reg._artifact_of(reg.client(), version)
+    if art is None or reg.retriever_version_of(art) != cur.get("retriever_version"):
+        typer.echo(
+            f"REFUSED: run {cur['run_id']} evaluated {cur.get('retriever_version')}, "
+            f"not version {version}'s config"
+        )
+        sys.exit(1)
     res = gate_files(metrics, baseline)
     reg.tag_eval(version, res.exit_code == 0, cur["run_id"], cur["dataset_hash"])
     typer.echo(f"version {version}: eval_status={'passed' if res.exit_code == 0 else 'failed'} "
@@ -77,7 +85,7 @@ def promote_cmd(version: int = typer.Option(...), alias: str = typer.Option(...)
 
 @app.command("smoke")
 def smoke_cmd(version: int = typer.Option(...)) -> None:
-    """Retrieval smoke test with that version's config: full top-k for 3 queries."""
+    """Smoke test with that version's config: full top-k for 3 queries, and dev hit@10 >= 0.60."""
     from filinglens.db import connect
     from filinglens.embedding import get_embedder
     from filinglens.retrieval.rerank import get_reranker
@@ -98,6 +106,14 @@ def smoke_cmd(version: int = typer.Option(...)) -> None:
         got = len(res.chunks)
         typer.echo(f"smoke: {got} chunks, {res.timings_ms.get('total')} ms: {q[:50]}")
         ok &= got == 8
+    # Quality: dev questions only, hit@10 share must reach the owner's 0.60 recall floor.
+    from filinglens.eval.golden import approved, load_dataset
+    from filinglens.eval.retrieval_eval import DATASET, evaluate
+
+    rep = evaluate(conn, emb, rr, approved(load_dataset(DATASET), "dev"), cfg, "dev")
+    hits, n = rep.counts["hit_at_10"], rep.n_questions
+    typer.echo(f"smoke quality: dev hit@10 {hits}/{n} (needs >= 0.60)")
+    ok &= n > 0 and hits / n >= SMOKE_MIN_HIT_RATE
     c.set_model_version_tag(reg.MODEL, str(version), "smoke_status", "passed" if ok else "failed")
     typer.echo(f"version {version}: smoke_status={'passed' if ok else 'failed'}")
     sys.exit(0 if ok else 1)

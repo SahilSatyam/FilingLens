@@ -28,21 +28,27 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.provider = None
     if os.environ.get("FILINGLENS_LOAD_MODELS", "1") == "1":
         from filinglens.agents.graph import Pipeline
+        from filinglens.config import CHUNKER_VERSION
         from filinglens.embedding import get_embedder
         from filinglens.llmops.registry import ConfigProvider
         from filinglens.retrieval.rerank import get_reranker
 
-        provider = ConfigProvider(background=True)
+        # record/replay are for evaluation only; the API always calls the gateway (finding L3)
+        if os.environ.get("LLM_MODE", "live") != "live":
+            raise RuntimeError("LLM_MODE must be live in the API")
+        emb, rr = get_embedder(), get_reranker()
+        provider = ConfigProvider(
+            background=True,
+            expect={
+                "embedder": emb.model_id,
+                "reranker": rr.model_id,
+                "chunker_version": CHUNKER_VERSION,
+            },
+        )
         provider.refresh_now()  # first load at startup, bounded by the short MLflow timeouts
         app.state.provider = provider
-        mode = os.environ.get("LLM_MODE", "live")
-        app.state.pipeline = Pipeline(
-            LLMClient(mode=mode),  # type: ignore[arg-type]
-            get_embedder(),
-            get_reranker(),
-            cfg_provider=provider.get,
-        )
-        log.info("pipeline ready", extra={"llm_mode": mode})
+        app.state.pipeline = Pipeline(LLMClient(mode="live"), emb, rr, cfg_provider=provider.get)
+        log.info("pipeline ready", extra={"llm_mode": "live"})
     yield
 
 

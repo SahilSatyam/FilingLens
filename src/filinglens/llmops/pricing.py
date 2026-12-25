@@ -11,6 +11,10 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
+from filinglens.logging import get_logger
+
+log = get_logger(__name__)
+
 PRICES = Path("config/prices.json")
 
 
@@ -48,7 +52,10 @@ def estimate_cost(
     """
     t = table or load_prices()
     rate = t.models.get(model, {}).get(t.rate_card)
-    if rate is None or tokens_in is None or tokens_out is None:
+    if rate is None:
+        log.warning("no price for model; cost_usd left empty", extra={"model": model})
+        return None
+    if tokens_in is None or tokens_out is None:
         return None
     hit = min(cache_hit_tokens or 0, tokens_in)
     miss = tokens_in - hit

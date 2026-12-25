@@ -137,3 +137,13 @@ def test_background_refresh_never_blocks_a_request(tmp_path: Path) -> None:
             break
         threading.Event().wait(0.05)
     assert p.version == 9 and p.get().rerank_n == 11 and p.status == "ok v9"
+
+
+def test_provider_rejects_an_artifact_for_another_embedder(tmp_path: Path) -> None:
+    p = reg.ConfigProvider(
+        cache=tmp_path / "x.json", fetch=lambda alias: (5, art(rerank_n=12)), clock=lambda: 0.0,
+        expect={"embedder": "other-model@2"},
+    )  # fmt: skip
+    assert p.get().rerank_n == 30  # keeps the file default, does not serve the mismatched config
+    assert p.status.startswith("rejected v5") and p.version is None
+    assert not (tmp_path / "x.json").exists()

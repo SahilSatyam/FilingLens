@@ -121,16 +121,44 @@ def promote(
     else:
         raise RegistryError("alias must be staging or production")
     c.set_registered_model_alias(MODEL, alias, str(version))
-    _alias_prompts(alias)
+    _alias_prompts(alias, _artifact_of(c, version))
 
 
-def _alias_prompts(alias: str) -> None:
-    """Prompts use the same alias flow (R57). Best effort: aliases the latest prompt versions."""
+def _artifact_of(c: MlflowClient, version: int) -> RetrieverArtifact | None:
+    tagged = (c.get_model_version(MODEL, str(version)).tags or {}).get(CONFIG_TAG)
+    return RetrieverArtifact.model_validate_json(tagged) if tagged else None
+
+
+def retriever_version_of(art: RetrieverArtifact) -> str:
+    """Same id the pipeline writes into eval metrics files (`retriever_version`)."""
+    from filinglens.eval.retrieval_eval import _short_hash
+
+    return "r-" + _short_hash(
+        {**art.retrieval.model_dump(), "embedder": art.embedder, "reranker": art.reranker}
+    )
+
+
+def _alias_prompts(alias: str, art: RetrieverArtifact | None) -> None:
+    """Prompts follow the same alias (R57): point it at the registry version whose text has the
+    hash recorded in this retriever version's artifact, not simply the newest one."""
+    if art is None:
+        log.warning("prompt alias not set: version has no config tag")
+        return
     try:
+        import hashlib
+
         from mlflow.genai import load_prompt, set_prompt_alias
 
-        for name in ("filinglens-answer", "filinglens-judge"):
-            set_prompt_alias(name, alias, load_prompt(f"prompts:/{name}@latest").version)
+        for name, file_version in art.prompts.items():
+            want = file_version.split("@", 1)[1]
+            latest = int(load_prompt(f"prompts:/{name}@latest").version)
+            for n in range(latest, 0, -1):
+                text = load_prompt(f"prompts:/{name}/{n}").template
+                if hashlib.sha256(str(text).encode()).hexdigest()[:8] == want:
+                    set_prompt_alias(name, alias, n)
+                    break
+            else:
+                log.warning("prompt version not in registry", extra={"prompt": file_version})
     except Exception as e:  # noqa: BLE001
         log.warning("prompt alias not set", extra={"error": type(e).__name__})
 
@@ -145,6 +173,7 @@ def rollback(c: MlflowClient | None = None) -> int:
     if not prev:
         raise RegistryError(f"version {cur} has no previous production version")
     c.set_registered_model_alias(MODEL, "production", prev)
+    _alias_prompts("production", _artifact_of(c, int(prev)))
     return int(prev)
 
 
@@ -164,11 +193,22 @@ def fetch_alias(
     return int(mv.version), RetrieverArtifact.model_validate_json(Path(local).read_text("utf-8"))
 
 
+class _State(BaseModel):
+    """One immutable snapshot, swapped whole so a reader never mixes two refreshes."""
+
+    model_config = ConfigDict(frozen=True)
+
+    art: RetrieverArtifact | None
+    version: int | None
+    status: str
+
+
 class ConfigProvider:
     """Serves the retrieval config by alias, refreshed at most every 60 s, with a cached copy.
 
     Status: `ok vN` (loaded from the alias), `degraded vN (cached)` (MLflow down, last good copy),
-    or `file-default` (nothing registered yet: eval/retrieval_config.json).
+    `rejected vN (...)` (the alias names an embedder, reranker or chunker this process did not
+    load, so the last good config stays), or `file-default` (nothing registered yet).
     """
 
     def __init__(
@@ -179,27 +219,43 @@ class ConfigProvider:
         fetch: Callable[[str], tuple[int, RetrieverArtifact]] = fetch_alias,
         clock: Callable[[], float] = time.monotonic,
         background: bool = False,
+        expect: dict[str, str] | None = None,
     ) -> None:
         # Short MLflow timeouts: a registry outage must not stall requests.
         os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "1")
         os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "5")
         self.alias, self.cache, self.refresh_s = alias, cache, refresh_s
         self._fetch, self._clock, self._background = fetch, clock, background
+        self._expect = expect or {}  # embedder / reranker / chunker_version actually loaded
         self._lock = threading.Lock()
-        self._art: RetrieverArtifact | None = None
-        self.version: int | None = None
-        self.status = "file-default"
+        self._state = _State(art=None, version=None, status="file-default")
         self._at = float("-inf")
         self._load_cache()
+
+    @property
+    def version(self) -> int | None:
+        return self._state.version
+
+    @property
+    def status(self) -> str:
+        return self._state.status
+
+    def _mismatch(self, art: RetrieverArtifact) -> str | None:
+        for k, want in self._expect.items():
+            got = getattr(art, k)
+            if got != want:
+                return f"{k} {got} != loaded {want}"
+        return None
 
     def _load_cache(self) -> None:
         try:
             d = json.loads(self.cache.read_text("utf-8"))
-            self._art = RetrieverArtifact.model_validate(d["artifact"])
-            self.version = int(d["version"])
-            self.status = f"degraded v{self.version} (cached)"
+            art = RetrieverArtifact.model_validate(d["artifact"])
+            v = int(d["version"])
         except (OSError, ValueError, KeyError):
-            pass
+            return
+        if self._mismatch(art) is None:
+            self._state = _State(art=art, version=v, status=f"degraded v{v} (cached)")
 
     def refresh_now(self) -> None:
         """Blocking refresh (used at startup and in tests)."""
@@ -211,6 +267,7 @@ class ConfigProvider:
 
     def _refresh(self) -> None:
         self._at = self._clock()
+        cur = self._state
         try:
             v, art = self._fetch(self.alias)
         except Exception as e:  # noqa: BLE001 - MLflow down or alias unset: keep the last good one
@@ -218,16 +275,23 @@ class ConfigProvider:
                 "retriever alias fetch failed",
                 extra={"error": type(e).__name__, "detail": str(e)[:160]},
             )
-            if self._art is not None:
-                self.status = f"degraded v{self.version} (cached)"
+            if cur.art is not None:
+                self._state = cur.model_copy(update={"status": f"degraded v{cur.version} (cached)"})
             return
-        if v != self.version or not self.status.startswith("ok"):
+        bad = self._mismatch(art)
+        if bad:
+            log.error("retriever alias rejected", extra={"version": v, "reason": bad})
+            self._state = cur.model_copy(update={"status": f"rejected v{v} ({bad})"})
+            return
+        if v != cur.version or not cur.status.startswith("ok"):
             log.info("retriever config loaded", extra={"alias": self.alias, "version": v})
-        self._art, self.version, self.status = art, v, f"ok v{v}"
+        self._state = _State(art=art, version=v, status=f"ok v{v}")
         self.cache.parent.mkdir(parents=True, exist_ok=True)
-        self.cache.write_text(
+        tmp = self.cache.with_suffix(".tmp")
+        tmp.write_text(
             json.dumps({"version": v, "artifact": json.loads(art.model_dump_json())}), "utf-8"
         )
+        os.replace(tmp, self.cache)  # atomic: a crash never leaves half a cache file
 
     def get(self) -> RetrievalConfig:
         if self._clock() - self._at >= self.refresh_s:
@@ -236,10 +300,12 @@ class ConfigProvider:
                 threading.Thread(target=self.refresh_now, daemon=True).start()
             else:
                 self.refresh_now()
-        if self._art is not None:
-            return self._art.retrieval
+        st = self._state
+        if st.art is not None:
+            return st.art.retrieval
         return RetrievalConfig.model_validate_json(DEFAULT_CONFIG.read_text("utf-8"))
 
     def info(self) -> dict[str, Any]:
         self.get()
-        return {"status": self.status, "version": self.version}
+        st = self._state
+        return {"status": st.status, "version": st.version}
