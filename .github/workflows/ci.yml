@@ -52,7 +52,8 @@ jobs:
           --health-cmd "pg_isready -U filinglens" --health-interval 5s
           --health-timeout 3s --health-retries 20
     env:
-      MLFLOW_TRACKING_URI: file:./mlruns
+      # MLflow 3 rejects the file store for tracking; a local SQLite file keeps Tier A offline.
+      MLFLOW_TRACKING_URI: sqlite:///mlflow.db
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -79,5 +80,7 @@ jobs:
           name: tier-a-${{ github.run_id }}
           path: |
             eval/out/metrics.json
+            mlflow.db
             mlruns
+
 

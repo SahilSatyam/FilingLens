@@ -25,7 +25,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://filinglens:filinglens@127.0.0.1:5432/filinglens
       PORTKEY_URL: http://127.0.0.1:8787
-      MLFLOW_TRACKING_URI: file:./mlruns
+      MLFLOW_TRACKING_URI: sqlite:///mlflow.db
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -42,5 +42,7 @@ jobs:
           name: tier-b-${{ github.run_id }}
           path: |
             eval/out/metrics.json
+            mlflow.db
             mlruns
+
 
