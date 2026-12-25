@@ -32,9 +32,15 @@ def out(*claims: ModelClaim, status: str = "answered") -> ModelOutput:
     return ModelOutput(status=status, summary="s", claims=list(claims))  # type: ignore[arg-type]
 
 
-def mc(quote: str, cid: int = 1, ticker: str = "AAPL", year: int = 2025) -> ModelClaim:
+def mc(
+    quote: str,
+    cid: int = 1,
+    ticker: str = "AAPL",
+    year: int = 2025,
+    text: str = "Net sales were $391.0 billion.",
+) -> ModelClaim:
     return ModelClaim(
-        text="Net sales were $391.0 billion.",
+        text=text,
         citations=[ModelCitation(chunk_id=cid, ticker=ticker, filing_year=year, quote=quote)],
     )
 
@@ -50,7 +56,7 @@ def test_valid_claim_is_kept_with_section() -> None:
 
 def test_quote_matches_across_whitespace_and_curly_quotes() -> None:
     q = "The Company's margin   was 46.2%."  # straight apostrophe, extra spaces
-    assert verify(out(mc(q)), CH).status == "answered"
+    assert verify(out(mc(q, text="Margin was 46.2%.")), CH).status == "answered"
     assert normalize("a\u00a0b\n c") == "a b c"
 
 
@@ -131,3 +137,29 @@ def test_answer_schema_roundtrip() -> None:
         retriever_version="r", prompt_version="p", trace_id="t", latency_ms={},
     )  # fmt: skip
     assert DiligenceAnswer.model_validate_json(a.model_dump_json()) == a
+
+
+def test_claim_figure_not_in_quote_is_dropped() -> None:
+    q = "Net sales were $391.0 billion in fiscal 2025."
+    v = verify(out(mc(q, text="Net sales were $9.9 billion.")), CH)
+    assert v.status == "refused" and "figures not in the quotes" in v.dropped[0]
+    # a figure inside a longer number is not support: "5" is not in "2015" or "391.05"
+    from filinglens.verify import numbers, unsupported_figures
+
+    assert unsupported_figures("about 5 stores", ["opened in 2015 at $391.05"]) == {"5"}
+    assert numbers("$1,234.50 and Item 7") == {"1234.50"}
+
+
+def test_years_and_item_labels_are_not_figures() -> None:
+    q = "Net sales were $391.0 billion in fiscal 2025."
+    text = "In fiscal 2026, per Item 7, net sales were $391.0 billion."
+    assert verify(out(mc(q, text=text)), CH).status == "answered"
+
+
+def test_summary_digit_inside_a_longer_number_is_not_support() -> None:
+    o = ModelOutput(
+        status="answered",
+        summary="Sales were 91 billion.",  # "91" appears only inside "391.0"
+        claims=[mc("Net sales were $391.0 billion in fiscal 2025.")],
+    )
+    assert "91 billion" not in (verify(o, CH).summary or "")

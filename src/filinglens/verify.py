@@ -1,7 +1,8 @@
 """Citation verifier: pure code, no LLM. [R31-R33]
 
 A claim survives only if every citation passes: chunk was retrieved, quote is a verbatim
-substring of the chunk (after whitespace and quote-mark normalization), ticker and year match.
+substring of the chunk (after whitespace and quote-mark normalization), ticker and year match,
+and every figure in the claim text (other than a year) appears as a whole number in a quote.
 """
 
 from __future__ import annotations
@@ -63,14 +64,36 @@ def _section(c: RetrievedChunk) -> str:
     return " > ".join([f"Item {c.item}", *path])
 
 
-_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+_NUM = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])")
+_YEAR = re.compile(r"(19|20)\d\d")
+_ITEM_NO = re.compile(r"\b(?:Item|Note|Part)\s+\d+[A-Z]?\b", re.IGNORECASE)
+
+
+def numbers(text: str, keep_years: bool = True) -> set[str]:
+    """Whole number tokens, commas removed ("1,234.50" -> "1234.50"). Item/Note/Part labels are
+    not figures. Years are dropped when keep_years is False (they come from the citation's
+    filing year, which is checked separately)."""
+    found = {n.replace(",", "") for n in _NUM.findall(_ITEM_NO.sub(" ", normalize(text)))}
+    return found if keep_years else {n for n in found if not _YEAR.fullmatch(n)}
+
+
+def unsupported_figures(claim_text: str, quotes: list[str]) -> set[str]:
+    """Figures in a claim that no cited quote contains as a whole number token. [R31, R34]"""
+    support: set[str] = set()
+    for q in quotes:
+        support |= numbers(q)
+    return numbers(claim_text, keep_years=False) - support
 
 
 def _clean_summary(summary: str | None, claims: list[Claim]) -> str | None:
-    """Keep the model summary only if every number in it appears in a verified claim or quote.
-    Otherwise build the summary from the verified claim texts."""
-    support = " ".join(c.text + " " + " ".join(x.quote for x in c.citations) for c in claims)
-    if summary and all(n in support for n in _NUM.findall(summary)):
+    """Keep the model summary only if every figure in it is a whole token of a verified claim
+    or quote. Otherwise build the summary from the verified claim texts."""
+    support: set[str] = set()
+    for c in claims:
+        support |= numbers(c.text)
+        for x in c.citations:
+            support |= numbers(x.quote)
+    if summary and numbers(summary) <= support:
         return summary
     return " ".join(c.text for c in claims)
 
@@ -101,6 +124,10 @@ def verify(out: ModelOutput, chunks: Mapping[int, RetrievedChunk]) -> Verified:
         ]
         if fails:
             dropped.extend(fails)
+            continue
+        missing = unsupported_figures(cl.text, [ct.quote for ct in cl.citations])
+        if missing:  # a figure the quotes do not state: treat as unsupported
+            dropped.append(f"figures not in the quotes: {sorted(missing)}")
             continue
         kept.append(
             Claim(
