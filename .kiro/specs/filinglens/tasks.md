@@ -31,6 +31,8 @@ Goal: the 6 filings are downloaded, split into Items and chunks, embedded, and s
 
 ## M2: Retrieval and evaluation dataset
 
+**Status: closed 2026-12-25.** All 8 checks pass; evidence in docs/reports/m2_summary.md.
+
 Goal: hybrid retrieval works, is measured on an owner-approved golden set, and the lexical choice is tested.
 
 - [x] T2.1 Retrieval SQL (dense + lexical + RRF) with filters, `ef_search`, and `iterative_scan` check. `EXPLAIN` test that the partial HNSW index is used. [R19, R20, R22, R23]
@@ -117,4 +119,5 @@ Every R1 to R68 appears in at least one task (a range such as R5-R10 covers each
 5. **Small test set (30 test questions)**: differences under about 3 points are noise. The 0.02 tolerance can pass or fail on one question flip; the gate reports counts and the owner decides borderline cases.
 6. **Family bias** in the judge (same vendor as the generator) is not removed by calibration. State it in the final report.
 7. **Compose boot time and RAM** on the owner's machine are unknown; Postgres, Redis, MLflow, Portkey, a worker and an API with two models loaded could be heavy.
+
 

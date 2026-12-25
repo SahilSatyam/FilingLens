@@ -48,7 +48,7 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 ## B. Retrieval
 
-**R19** (ubiquitous) The system shall run hybrid retrieval: dense (pgvector HNSW, cosine, `m=16`, `ef_construction=64`) and lexical (`tsvector` + GIN, `ts_rank_cd`), each top 50.
+**R19** (ubiquitous) The system shall run hybrid retrieval: dense (pgvector HNSW, cosine, `m=16`, `ef_construction=64`) and lexical (`tsvector` + GIN, `ts_rank_cd`, query terms joined with OR because AND matching returned zero rows for full questions, see `docs/reports/m2_lexical.md`), each top 50.
 
 **R20** (ubiquitous) The system shall fuse the two lists with Reciprocal Rank Fusion, `k=60`, in one SQL query, with starting weights 1.0 dense and 0.7 lexical.
 
@@ -58,7 +58,7 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 **R23** (ubiquitous) The system shall set `hnsw.ef_search` to at least the candidate count (default 100). Tune on the dev split only.
 
-**R24** (performance, target) Retrieval (embed query, hybrid SQL, rerank) shall have p95 latency of 1.5 s or less on the 6-filing corpus, with rerank at 300 ms or less. Guess; replace with measured values after M2.
+**R24** (performance, target) Retrieval (embed query, hybrid SQL, rerank) shall have p95 latency of 2.5 s or less on the 6-filing corpus on a CPU-only laptop, with rerank (`rerank_n=30`) at 2.4 s or less. Measured in M2 (test split, 27 queries, OR config): total p50 1.96 s, p95 2.50 s; rerank p50 1.87 s, p95 2.38 s. Owner accepted these values (2026-12-25); no retune.
 
 **R25** (performance, target) The end-to-end `query_10k_diligence` call shall have p95 latency of 15 s or less with DeepSeek generation (network bound). Guess; measure in M3.
 
@@ -114,7 +114,7 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 **R49** (ubiquitous) The baseline shall change only through an explicit PR that updates `metrics.baseline.json` with the run ID that produced it.
 
-**R50** (ubiquitous) Starting floors shall be Recall@10 >= 0.85, MRR >= 0.55, groundedness >= 0.90, citation precision >= 0.90. These are guesses. After the first real run, the system shall replace them with the measured baseline minus a band the owner approves.
+**R50** (ubiquitous) Retrieval floors on the test split shall be Recall@10 >= 0.60 and MRR >= 0.53: the M2 measured values (websearch config: 0.704 and 0.628) minus a band of 0.10 approved by the owner on 2026-12-25. Floors for groundedness (>= 0.90) and citation precision (>= 0.90) stay guesses until the first M3 run, then the system shall replace them with the measured baseline minus a band the owner approves.
 
 **R51** (ubiquitous) Every reported metric shall come from a real run recorded in MLflow. No fabricated or hand-typed benchmark numbers.
 
@@ -162,10 +162,11 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 1. **Judge and generator share a model family (DeepSeek).** The research standard asks for a different family to limit self-preference bias. Mitigation: different model ids (chat vs reasoner), verbatim-quote verification in code, hand-labeled calibration (R43). The bias stays a known limit; report it with the metrics.
 2. **No dated model pin.** DeepSeek aliases may change behind the same name. Cassettes (R46) pin Tier A, but Tier B can drift. Record the response `model` field in `llm_calls`.
-3. **Latency numbers (R17, R24, R25) are guesses** until measured.
-4. **Floors (R50) are guesses** until the first baseline run.
+3. **Latency numbers (R17, R25) are guesses** until measured. R24 was measured in M2.
+4. **Generation floors (R50) are guesses** until the first M3 baseline run. Retrieval floors were set in M2.
 5. **Item parsing quality of edgartools** on these 6 filings is untested. JPMorgan Items are mostly cross-references and may need a fallback.
 6. **Worker-drafted questions** can leak from the indexed text. R38 and R39 limit this (paraphrase, owner review), but the owner review is the real control.
 7. **`hnsw.iterative_scan`** is unverified at the pinned pgvector image.
 8. **Data egress:** chunk text goes to DeepSeek (a third party, outside the box). Filings are public, so low impact, but the owner should confirm.
 9. **Cassette staleness:** any prompt or chunker change invalidates cassettes and needs a live re-record (costs DeepSeek tokens).
+

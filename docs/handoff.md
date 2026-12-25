@@ -15,7 +15,7 @@ Read first: `.kiro/steering/standards.md`, `.kiro/specs/filinglens/tasks.md`, `d
 | M1 | Closed |
 | Docker follow-up | Done (`docs/reports/docker_followup_result.md`) |
 | M2 T2.1 to T2.11 | Done and ticked in `tasks.md` |
-| M2 closure | Waits for 2 owner decisions (below) |
+| M2 closure | Closed 2026-12-25 (owner decisions applied, see `m2_summary.md`) |
 | M3, M4, final review, README rewrite | Not started |
 
 ## M2 results (real runs, MLflow experiment `filinglens-retrieval`)
@@ -34,10 +34,8 @@ Findings that change later work:
 - 7 of 27 test questions have no hit in the top 10. Failure analysis is the next quality lever.
 - The test split was run once. `retrieval_eval run --split test` refuses a second run without `--force`. Do not tune on test.
 
-## Owner decisions still open (needed to close M2)
-1. R24: revise to the measured p95 (about 2.4 s), or try a cheaper rerank (`rerank_n=15`, 256-token limit) and re-tune on dev.
-2. R50 floors: guessed Recall@10 >= 0.85 fails (0.704 measured). Proposal: measured minus 0.10, giving Recall@10 >= 0.60 and MRR >= 0.53. Edit `requirements.md` only after the owner approves a band.
-3. Lexical leg: keep, switch to OR, or add BM25.
+## Owner decisions (applied)
+R24 revised to p95 2.5 s total (measured). R50 retrieval floors: Recall@10 >= 0.60, MRR >= 0.53. Lexical leg switched to OR matching, no BM25. Frozen config now has `lexical_mode: or`. Second test run (OR): Recall@10 0.778, MRR 0.634, run `39394f5f817248a298377c7399808524`.
 
 ## What exists
 - Retrieval: `src/filinglens/retrieval/{search,rerank,service}.py` (one SQL for dense + lexical + RRF, filters, ef_search, iterative_scan, `lexical_mode`).
@@ -57,7 +55,7 @@ Findings that change later work:
 7. `pytest -q` (58 pass). Latency numbers will differ per machine; re-measure R24 there if the owner asks.
 
 ## Next steps, in order
-1. Get the owner's answers to the 3 decisions above. Apply them (R24 and R50 edits in `requirements.md`, tick M2 verification, mark M2 closed in `tasks.md`).
+1. M2 is closed. Start M3.
 2. M3 (T3.1 to T3.10): LLM client to Portkey with `llm_calls` logging and key redaction, prompts, Pydantic schemas, verifier, LangGraph, FastAPI, judge, calibration (owner labels pairs), live eval on dev, cassettes, JSON-mode check. Portkey header names that worked are in `docs/runbook.md` section 7 and `scripts/portkey_smoke.sh`. Call Portkey over the compose network (`http://portkey:8787`); host POSTs to `localhost:8787` were reset on Windows.
 3. M4 (T4.1 to T4.9): eval CLI tiers, cassettes, fixture DB, gate, baseline, CI, registry, runbook, secret scan.
 4. Independent adversarial review by a fresh agent, then rewrite `README.md`. Fix `docs/adlc` if still stale.
@@ -68,3 +66,4 @@ Findings that change later work:
 - Compose containers read `.env` only at start. After changing the key run `docker compose up -d`.
 - Host memory is tight on the first machine. Avoid wide sub-agent waves and overlapping model runs (overlap distorted latency in the reranker A/B).
 - Owner tasks that workers cannot do: T3.8 judge labels, approving golden changes, approving floors and bands.
+

@@ -40,3 +40,18 @@ R24 target: total p95 <= 1.5 s, rerank <= 300 ms. **Missed.** Rerank is 97% of t
 4. 7 of 27 test questions have no hit in the top 10. Failure analysis of those is the next lever for quality.
 
 Reranker A/B: `docs/reports/m2_rerank_ab.md`. bge-reranker-base not adopted.
+
+## Owner decisions applied (2026-12-25)
+- **R24:** accepted measured latency, no retune. Requirement revised to p95 2.5 s total, 2.4 s rerank.
+- **R50:** band 0.10. Retrieval floors on test: Recall@10 >= 0.60, MRR >= 0.53.
+- **Lexical leg:** switched to OR matching (`lexical_mode=or`) in `eval/retrieval_config.json`. No BM25.
+
+Because the lexical mode changed after the first test run, the test split was run a second time (`--force`) with the new config. The change was an owner decision based on the dev lexical comparison, not tuned on test. Both runs are shown. The OR config is the frozen one from now on.
+
+| Run | Split | Lexical | Recall@5 | Recall@10 | MRR | nDCG@10 | hit@10 | p50 / p95 total ms | MLflow run |
+|---|---|---|---|---|---|---|---|---|---|
+| dev | dev (9) | OR | 0.611 | 0.722 | 0.518 | 0.535 | 7 | 1866 / 2202 | `fcec8c9eaa744dfdb9d21794fb946b07` |
+| test, first | test (27) | websearch | 0.685 | 0.704 | 0.628 | 0.635 | 20 | 1847 / 2376 | `8e216c53d5e04a6e9f26f64cf632d5f7` |
+| test, second | test (27) | OR | 0.759 | 0.778 | 0.634 | 0.659 | 22 | 1956 / 2502 | `39394f5f817248a298377c7399808524` |
+
+Both test runs pass the floors (Recall@10 >= 0.60, MRR >= 0.53). On dev, OR was slightly lower than websearch (Recall@10 0.722 against 0.778, one question); on test it was higher (0.778 against 0.704, two questions). Both gaps are within noise at these sizes. The SQL stage rose from about 15 ms to about 76 ms p50 with OR matching.
