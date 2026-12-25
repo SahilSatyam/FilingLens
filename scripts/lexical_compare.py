@@ -49,7 +49,11 @@ def main() -> None:
     )
     build_s = time.perf_counter() - t0
     qs = [q for q in approved(load_dataset(Path("eval/golden/v1.jsonl")), "dev") if q.gold]
-    variants: dict[str, list[list[int]]] = {"ts_rank_cd websearch (AND)": [], "ts_rank_cd OR": [], "BM25 (pg_search)": []}
+    variants: dict[str, list[list[int]]] = {
+        "ts_rank_cd websearch (AND)": [],
+        "ts_rank_cd OR": [],
+        "BM25 (pg_search)": [],
+    }
     lat: dict[str, list[float]] = {k: [] for k in variants}
     for q in qs:
         t0 = time.perf_counter()
@@ -79,7 +83,12 @@ def main() -> None:
         variants["ts_rank_cd websearch (AND)"].append([r[0] for r in a])
         variants["ts_rank_cd OR"].append([r[0] for r in b])
         variants["BM25 (pg_search)"].append([r[0] for r in c])
-    out = {"pg_search": ver[0] if ver else None, "bm25_build_s": round(build_s, 2), "n": len(qs), "variants": {}}
+    out = {
+        "pg_search": ver[0] if ver else None,
+        "bm25_build_s": round(build_s, 2),
+        "n": len(qs),
+        "variants": {},
+    }
     for name, lists in variants.items():
         rec50, rec10, hit50, empty = [], [], 0, 0
         for q, ids in zip(qs, lists, strict=True):

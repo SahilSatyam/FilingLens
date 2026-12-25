@@ -392,4 +392,3 @@ def tune(out: Path = typer.Option(Path("docs/reports/m2_tuning.md"))) -> None:
 
 if __name__ == "__main__":
     app()
-
