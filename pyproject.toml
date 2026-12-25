@@ -1,12 +1,66 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "filinglens"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["celery[redis]", "psycopg[binary]", "pgvector", "rank-bm25", "sentence-transformers",
-  "langchain", "langgraph", "mlflow", "portkey-ai", "pydantic"]
+# M1 dependencies only. Later milestones add mlflow, langgraph, langchain, openai (Portkey client).
+dependencies = [
+  "edgartools==6.7.0",
+  "celery[redis]==5.7.0",
+  "redis==8.2.1",
+  "psycopg[binary]==3.3.11",
+  "pgvector==0.5.1",
+  "alembic==1.20.1",
+  "sqlalchemy==2.1.10",
+  "sentence-transformers==6.3.0",
+  "torch==2.16.0",
+  "numpy==2.5.5",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "httpx==0.29.0",
+  "lxml==6.2.1",
+  "fastapi==0.168.4",
+  "uvicorn==0.58.0",
+  "typer==0.29.5",
+]
+
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest==9.2.0", "ruff==0.17.8", "mypy==2.5.0", "lxml-stubs==0.5.1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [tool.ruff]
 line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "T20"]  # T20: no print in library code
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src/filinglens"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "edgar.*", "pgvector.*", "sentence_transformers.*", "huggingface_hub.*", "torch.*", "alembic.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["live: hits SEC EDGAR (manual, deselected by default)"]
+addopts = "-m 'not live'"
+
+[[tool.mypy.overrides]]
+module = ["filinglens.tasks"]
+disallow_untyped_decorators = false  # Celery decorators are untyped

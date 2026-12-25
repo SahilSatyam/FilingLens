@@ -3,3 +3,8 @@ __pycache__/
 *.egg-info/
 mlruns/
 .env
+.local/
+data/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
