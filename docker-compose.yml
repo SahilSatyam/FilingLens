@@ -1,8 +1,107 @@
+# Six services only: postgres, redis, worker, api, mlflow, portkey.
+# Written for a Docker host; NOT run on the machine that built M1 (no Docker there).
+# First time: cp .env.example .env and fill SEC_USER_AGENT, POSTGRES_PASSWORD, DEEPSEEK_API_KEY.
+x-app-env: &app-env
+  DATABASE_URL: postgresql://filinglens:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/filinglens
+  REDIS_URL: redis://redis:6379/0
+  SEC_USER_AGENT: ${SEC_USER_AGENT:?set SEC_USER_AGENT in .env}
+  DATA_DIR: /data
+  HF_HUB_OFFLINE: "1"
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  PORTKEY_URL: http://portkey:8787
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+  GENERATOR_MODEL: ${GENERATOR_MODEL:-deepseek-chat}
+  JUDGE_MODEL: ${JUDGE_MODEL:-deepseek-reasoner}
+
 services:
-  db:
-    image: pgvector/pgvector:pg16
-    environment: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: filinglens}
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment:
+      POSTGRES_USER: filinglens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: filinglens
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
     ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U filinglens -d filinglens"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   redis:
-    image: redis:7
+    image: redis:7.4-alpine
     ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build: .
+    image: filinglens-app
+    command: >
+      sh -c "alembic upgrade head &&
+             celery -A filinglens.tasks worker --concurrency=2 --loglevel=INFO"
+    environment: *app-env
+    volumes:
+      - ./data:/data
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A filinglens.tasks inspect ping -d celery@$$HOSTNAME"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
+
+  api:
+    build: .
+    image: filinglens-app
+    command: uvicorn filinglens.api:app --host 0.0.0.0 --port 8000
+    environment: *app-env
+    ports: ["8000:8000"]
+    depends_on:
+      worker: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: docker/mlflow.Dockerfile
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql://filinglens:${POSTGRES_PASSWORD}@postgres:5432/mlflow
+      --artifacts-destination /mlartifacts
+    volumes:
+      - mlartifacts:/mlartifacts
+    ports: ["5000:5000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  portkey:
+    image: portkeyai/gateway:1.15.2
+    ports: ["8787:8787"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8787/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  mlartifacts:
