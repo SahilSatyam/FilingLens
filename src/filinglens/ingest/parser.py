@@ -22,6 +22,10 @@ CORE_MIN_CHARS = 1000  # an Item 1/1A/7/8 under this is treated as a parse failu
 SHORT_ITEM_CHARS = 100  # other Items under this warn unless they say "none"/"not applicable"
 _STUB_OK = re.compile(r"\b(none|not applicable|reserved|omitted|not required)\b", re.IGNORECASE)
 _PAGE_FOOTER = re.compile(r"^.{0,80}\|\s*(\d{4}\s+)?(Form\s+)?10-?K\s*\|\s*\d{1,3}$", re.IGNORECASE)
+_PAGE_ROW = re.compile(
+    r"^\|[^|]{0,80}Form 10-?K[^|]{0,20}\|\s*\d{1,3}\s*\||^\|\s*\d{1,3}\s*\|[^|]{0,80}Form 10-?K",
+    re.I,
+)
 _BARE_PAGE = re.compile(r"^(page\s+)?\d{1,3}$", re.IGNORECASE)
 _ESCAPED = re.compile(r"\\([^\w\s])")
 
@@ -68,7 +72,8 @@ def _clean_row(line: str) -> str:
             continue
         else:
             out.append(c)
-    return "| " + " | ".join(out) + " |" if out else ""
+    row = "| " + " | ".join(out) + " |" if out else ""
+    return "" if _PAGE_ROW.search(row) else row
 
 
 def normalize_markdown(md: str) -> str:

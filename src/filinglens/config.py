@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     edgar_rps: float = 5.0
     data_dir: Path = Path("data")
     embed_model: str = EMBED_MODEL_NAME
-    embed_batch: int = 16
+    embed_batch: int = 8
     seed: int = 1234
     log_level: str = "INFO"
     deepseek_api_key: SecretStr = SecretStr("")

@@ -17,7 +17,7 @@ Needs: Docker with Compose v2, about 8 GB free RAM (guess, measure in M1), Pytho
 6. Ask a question:
    ```
    curl -s localhost:8000/v1/diligence/query -H 'content-type: application/json' \
-     -d '{"question":"What is the maturity of the revolving credit facility?","tickers":["WEYC"]}'
+     -d '{"question":"What is the maturity of the revolving credit facility?","tickers":["WEYS"]}'
    ```
 
 Without `DEEPSEEK_API_KEY`, ingest and retrieval-only eval still work. Generation, the judge and Tier B do not.
@@ -118,3 +118,25 @@ Order matters. Find the layer before touching a parameter.
 5. **RAM estimate (8 GB) is a guess.** Measure in M1.
 6. **Prune is destructive.** It deletes chunk and embedding rows of a chunker version. Raw HTML is cached, so recovery is a re-ingest, but the eval runs that cite those chunk IDs lose their referents. Keep MLflow artifacts, which store text, not just IDs.
 7. **Key handling relies on `.env` hygiene.** The secret scan (T4.9) reduces, not removes, the leak risk.
+
+## 7. Portkey gateway: what was verified (T1.10, M1)
+
+Verified on 2026-12-25 with the npm package `@portkey-ai/gateway` (`npx -y @portkey-ai/gateway`, listens on `:8787`, console at `/public/`). The Docker image `portkeyai/gateway:1.15.2` was NOT run (no Docker on that host); see `docs/reports/docker_followup.md`. Commands: `scripts/portkey_smoke.sh [config-json]` (reads the key from `.env`, never prints it).
+
+Real results against DeepSeek:
+
+| Request | Result |
+|---|---|
+| `POST /v1/chat/completions`, headers `x-portkey-provider: deepseek`, `Authorization: Bearer <key>`, `x-portkey-trace-id`, body with `model: deepseek-chat`, `temperature: 0` | HTTP 200, `"provider":"deepseek"`, content `pong` |
+| plus header `x-portkey-config: {"retry":{"attempts":3},"request_timeout":60000}` | HTTP 200 |
+| `x-portkey-config` with `"request_timeout":1` | HTTP 408 `timeout_error` ("exceeded the timeout ... 1ms") |
+| `x-portkey-config` as in design section 7 (`strategy` + `targets:[{provider, override_params}]`) | HTTP 400 "Invalid config": a target needs `provider` AND `api_key` |
+
+Consequences for M3:
+- Put `retry` and `request_timeout` at the top level of the config. Do not use `targets` without an `api_key` (the key would then sit in the config header). Pass `temperature` in the request body, not in `override_params`.
+- The response `model` field read `deepseek-flash` for a request with `deepseek-chat`. DeepSeek maps the alias to another model name. Log the returned `model` in `llm_calls` (already planned, R36) and do not pin on the request name.
+- Not checked: `on_status_codes`, retry behaviour under real 429/5xx, `/v1/embeddings`.
+
+## 8. Running M1 without Docker (what the M1 host did)
+
+Brew could not install here (its sandbox failed inside the agent sandbox), so: Postgres 16.2 with pgvector 0.6.2 from the `pgserver` wheel (`.venv`), Redis 7.2.5 built from source into `.local/`. Both are bound to localhost. `scripts/local_stack.sh` has the worker start, kill, reset and timed-ingest helpers. Note pgvector 0.6.2 is older than the 0.8 in compose: `hnsw.iterative_scan` does not exist there, so that check stays for M2 on the compose image.

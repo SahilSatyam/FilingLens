@@ -62,3 +62,11 @@ def test_check_items_flags_core_and_stub_items() -> None:
     assert any("core Item 1A" in w for w in warnings)
     assert any("core Item 8" in w for w in warnings)
     assert any("Item 2 short" in w for w in warnings)
+
+
+def test_page_footer_table_rows_are_dropped() -> None:
+    md = (
+        "| JPMorgan Chase & Co./2025 Form 10-K | 137 |\n"
+        "| 282 | JPMorgan Chase & Co./2025 Form 10-K |\n"
+    )
+    assert normalize_markdown(md) == ""
