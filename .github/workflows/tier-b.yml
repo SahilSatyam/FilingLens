@@ -1,0 +1,45 @@
+name: tier-b
+# Live DeepSeek, N=3 repeats, mean and spread logged. Not part of PR checks; a failure is the drift alert.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  tier-b:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env:
+          POSTGRES_USER: filinglens
+          POSTGRES_PASSWORD: filinglens
+          POSTGRES_DB: filinglens
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U filinglens" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+      portkey:
+        image: portkeyai/gateway:1.15.2
+        ports: ["8787:8787"]
+    env:
+      DATABASE_URL: postgresql://filinglens:filinglens@127.0.0.1:5432/filinglens
+      PORTKEY_URL: http://127.0.0.1:8787
+      MLFLOW_TRACKING_URI: file:./mlruns
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
+      - run: alembic upgrade head
+      - run: python -m filinglens.eval fixture-load
+      - name: Tier B (3 repeats) and drift check against the baseline
+        run: python -m filinglens.eval run --tier B --repeats 3 --name "nightly-${{ github.run_id }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tier-b-${{ github.run_id }}
+          path: |
+            eval/out/metrics.json
+            mlruns

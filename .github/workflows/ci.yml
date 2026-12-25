@@ -1,7 +1,15 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  DATABASE_URL: postgresql://filinglens:filinglens@127.0.0.1:5432/filinglens
+  TEST_DATABASE_ADMIN_URL: postgresql://filinglens:filinglens@127.0.0.1:5432/postgres
+
 jobs:
-  test:
+  checks:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -9,17 +17,66 @@ jobs:
         env:
           POSTGRES_USER: filinglens
           POSTGRES_PASSWORD: filinglens
-          POSTGRES_DB: postgres
+          POSTGRES_DB: filinglens
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U filinglens" --health-interval 5s
           --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
+      - name: Secret scan
+        run: python scripts/secret_scan.py
       - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy
-      - run: pytest
+      - run: pytest -q
+
+  # Tier A: offline. Real retriever on the frozen fixture, exact search, replayed cassettes,
+  # non-loopback sockets blocked. Fails on a hard gate, a cassette miss, or a drop over 0.02.
+  tier-a:
+    runs-on: ubuntu-latest
+    needs: checks
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env:
+          POSTGRES_USER: filinglens
+          POSTGRES_PASSWORD: filinglens
+          POSTGRES_DB: filinglens
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U filinglens" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+    env:
+      MLFLOW_TRACKING_URI: file:./mlruns
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
+      - name: Download the two CPU models (network allowed only in this step)
+        run: |
+          python -c "from huggingface_hub import snapshot_download as d; d('BAAI/bge-small-en-v1.5'); d('cross-encoder/ms-marco-MiniLM-L-6-v2')"
+      - name: Baseline may change only in a PR that cites the run ID
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python scripts/check_baseline_change.py --base origin/${{ github.base_ref }}
+      - run: alembic upgrade head
+      - run: python -m filinglens.eval fixture-load
+      - name: Tier A eval and gate
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: python -m filinglens.eval run --tier A --name "pr-${{ github.run_id }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tier-a-${{ github.run_id }}
+          path: |
+            eval/out/metrics.json
+            mlruns

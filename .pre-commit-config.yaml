@@ -1,0 +1,18 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff check
+        entry: ruff check
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format --check
+        entry: ruff format --check
+        language: system
+        types: [python]
+      - id: secret-scan
+        name: secret scan (no key-shaped strings)
+        entry: python scripts/secret_scan.py
+        language: system
+        pass_filenames: true
