@@ -29,7 +29,14 @@ from filinglens.llmops.client import LLMClient
 from filinglens.schemas import DiligenceAnswer, DiligenceQuery
 
 app = typer.Typer(add_completion=False)
-_DIGIT = re.compile(r"\d")
+_FIGURE = re.compile(
+    r"\d|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|"
+    r"thirty|forty|fifty|hundred|thousand|million|billion|trillion|percent|half|dozen)\b",
+    re.IGNORECASE,
+)
+_LABEL = re.compile(
+    r"\b(?:Item|Note|Part)\s+\d+[A-Z]?\b|\b(?:FY\s?)?(?:19|20)\d\d\b", re.IGNORECASE
+)
 
 
 class QResult(BaseModel):
@@ -60,7 +67,9 @@ def chunk_texts(conn: psycopg.Connection, ids: list[int]) -> dict[int, tuple[str
 
 def has_figures(a: DiligenceAnswer) -> bool:
     text = " ".join([a.summary or ""] + [c.text for c in a.claims])
-    return bool(_DIGIT.search(text))
+    """Any figure in the answer text: digits or number words. Item labels and years are not
+    figures (a not_disclosed answer may name the Item or year it searched)."""
+    return bool(_FIGURE.search(_LABEL.sub(" ", text)))
 
 
 def score_question(

@@ -22,7 +22,7 @@ from filinglens.agents.graph import Pipeline
 from filinglens.config import get_settings
 from filinglens.eval.e2e_eval import QResult, aggregate, chunk_texts, has_figures, score_question
 from filinglens.eval.golden import Question, approved, dataset_hash, load_dataset
-from filinglens.eval.offline import NetworkBlocked, block_network
+from filinglens.eval.offline import NetworkBlocked, assert_local_endpoints, block_network
 from filinglens.eval.retrieval_eval import (
     DATASET,
     RetrievalConfig,
@@ -31,15 +31,27 @@ from filinglens.eval.retrieval_eval import (
     text_hashes,
 )
 from filinglens.llmops.client import CassetteMiss, LLMClient
-from filinglens.schemas import DiligenceAnswer, DiligenceQuery
-from filinglens.verify import normalize
+from filinglens.retrieval.service import RetrievedChunk
+from filinglens.schemas import (
+    DiligenceAnswer,
+    DiligenceQuery,
+    ModelCitation,
+    ModelClaim,
+    ModelOutput,
+)
+from filinglens.verify import normalize, verify
 
 # MLflow phones home to config.mlflow-telemetry.io; Tier A must make no external call
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("DO_NOT_TRACK", "true")
 
 Tier = Literal["A", "B"]
-GATE_METRICS = ("recall_at_10", "mrr", "groundedness", "citation_precision", "abstention_rate")
+# Gated against the baseline. Dev and test are gated separately as well as pooled, and
+# answered_rate catches a model or verifier that stops answering (review findings H1, H2).
+GATE_METRICS = (
+    "recall_at_10", "mrr", "groundedness", "citation_precision", "abstention_rate",
+    "answered_rate", "dev_recall_at_10", "dev_mrr", "test_recall_at_10", "test_mrr",
+)  # fmt: skip
 
 
 def seed_everything(seed: int) -> None:
@@ -70,6 +82,65 @@ def check_answer(
     }
 
 
+def verifier_canaries(conn: psycopg.Connection) -> list[str]:
+    """Feed the real verifier known-bad answers built from fixture chunks. Returns the names of
+    canaries it got wrong. Replayed cassettes hold only good answers, so without this a
+    weakened verifier would still pass Tier A (review finding C2)."""
+    rows = conn.execute(
+        """SELECT c.chunk_id, f.ticker, f.fiscal_year, f.accession, s.item, c.heading_path,
+                  c.text, c.start_char, c.end_char
+           FROM chunks c JOIN filings f USING (filing_id) JOIN sections s USING (section_id)
+           WHERE NOT c.is_toc AND c.kind = 'prose' AND length(c.text) > 400
+             AND c.text ~ '[0-9]{3}'
+           ORDER BY c.chunk_id LIMIT 1"""
+    ).fetchall()
+    if not rows:
+        return ["no fixture chunk for canaries"]
+    r = rows[0]
+    ch = RetrievedChunk(
+        chunk_id=r[0], ticker=r[1], fiscal_year=r[2], accession=r[3], item=r[4],
+        heading_path=list(r[5]), text=r[6], start_char=r[7], end_char=r[8], rrf=0.0,
+        rerank_score=None,
+    )  # fmt: skip
+    import re as _re
+
+    from filinglens.verify import numbers
+
+    quote, fig = "", ""
+    for m in _re.finditer(r"[^.\n]{10,280}\.", ch.text):  # first sentence with a non-year figure
+        figs = sorted(numbers(m.group(0), keep_years=False), key=len)
+        if figs and "." not in figs[-1]:
+            quote, fig = m.group(0).strip(), figs[-1]
+            break
+    if not fig:
+        return ["no canary sentence with a figure"]
+    have = numbers(quote)
+    bad_fig = next(str(int(fig) + k) for k in range(7, 100) if str(int(fig) + k) not in have)
+
+    def claim(text: str, q: str, cid: int = ch.chunk_id, tk: str = ch.ticker,
+              yr: int = ch.fiscal_year) -> ModelOutput:  # fmt: skip
+        cit = ModelCitation(chunk_id=cid, ticker=tk, filing_year=yr, quote=q)
+        return ModelOutput(status="answered", summary=None,
+                           claims=[ModelClaim(text=text, citations=[cit])])  # fmt: skip
+
+    by_id = {ch.chunk_id: ch}
+    edited = quote.replace(fig, bad_fig, 1)
+    cases: dict[str, tuple[ModelOutput, bool]] = {  # name -> (answer, should survive)
+        "valid": (claim(f"The filing states {fig}.", quote), True),
+        "unknown_chunk_id": (claim(f"The filing states {fig}.", quote, cid=-1), False),
+        "edited_quote": (claim(f"The filing states {bad_fig}.", edited), False),
+        "wrong_ticker": (claim(f"The filing states {fig}.", quote, tk="ZZZZ"), False),
+        "wrong_year": (claim(f"The filing states {fig}.", quote, yr=ch.fiscal_year - 5), False),
+        "figure_not_in_quote": (claim(f"The filing states {bad_fig}.", quote), False),
+    }  # fmt: skip
+    wrong = []
+    for name, (ans, keep) in cases.items():
+        survived = verify(ans, by_id).status == "answered"
+        if survived != keep:
+            wrong.append(name)
+    return wrong
+
+
 def run_once(
     conn: psycopg.Connection,
     pipe: Pipeline,
@@ -83,7 +154,10 @@ def run_once(
     hard = {
         "schema_invalid": 0, "cited_id_not_retrieved": 0, "quote_not_verbatim": 0,
         "network_calls": 0, "figure_in_unanswerable": 0, "cassette_miss": 0,
+        "verifier_canary_failed": 0,
     }  # fmt: skip
+    canary_wrong = verifier_canaries(conn)
+    hard["verifier_canary_failed"] = len(canary_wrong)
     results: list[QResult] = []
     for q in qs:
         try:
@@ -112,6 +186,7 @@ def run_once(
         "groundedness": agg["groundedness"],
         "citation_precision": agg["citation_precision"],
         "abstention_rate": agg["abstention_rate"],
+        "answered_rate": (agg["answered"] / agg["n_answerable"]) if agg["n_answerable"] else 0.0,
     }
     for split, rep in ret.items():
         for k in ("recall_at_5", "recall_at_10", "mrr"):
@@ -208,6 +283,7 @@ def run_tier(
         return res
 
     if tier == "A" and not record:
+        assert_local_endpoints(s.database_url, mlflow_uri or s.mlflow_tracking_uri)
         with block_network() as attempts:
             runs.append(one(0))
             guard_attempts = list(attempts)

@@ -21,6 +21,7 @@ HARD_KEYS = (
     "network_calls",
     "figure_in_unanswerable",
     "cassette_miss",
+    "verifier_canary_failed",
 )
 EXIT_PASS, EXIT_REGRESSION, EXIT_HARD, EXIT_BASELINE = 0, 1, 2, 3
 
