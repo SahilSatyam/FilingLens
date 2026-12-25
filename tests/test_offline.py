@@ -38,3 +38,10 @@ def test_loopback_is_allowed_and_guard_is_removed_after() -> None:
         socket.getaddrinfo("example.invalid", 80)
     except socket.gaierror:
         pass
+
+
+def test_all_of_127_slash_8_counts_as_loopback() -> None:
+    from filinglens.eval.offline import _is_local
+
+    assert _is_local("127.0.0.2") and _is_local("::1") and _is_local("localhost")
+    assert not _is_local("10.0.0.5") and not _is_local("api.deepseek.com")

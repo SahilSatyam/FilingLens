@@ -6,6 +6,7 @@ through libpq on loopback, which the guard does not touch and does not need to.
 
 from __future__ import annotations
 
+import ipaddress
 import socket
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -13,6 +14,15 @@ from typing import Any
 
 _AF_UNIX = getattr(socket, "AF_UNIX", None)  # absent on Windows
 _LOCAL = {"127.0.0.1", "::1", "localhost", "0.0.0.0", ""}  # noqa: S104
+
+
+def _is_local(host: str) -> bool:
+    if host in _LOCAL or host.startswith("/"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback  # all of 127.0.0.0/8 and ::1
+    except ValueError:
+        return False
 
 
 class NetworkBlocked(RuntimeError):
@@ -36,7 +46,7 @@ def block_network() -> Iterator[list[str]]:
     orig_gai = socket.getaddrinfo
 
     def check(host: str) -> None:
-        if host not in _LOCAL and not host.startswith("/"):
+        if not _is_local(host):
             attempts.append(host)
             raise NetworkBlocked(f"network call blocked in Tier A: {host}")
 
