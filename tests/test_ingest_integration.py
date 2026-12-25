@@ -196,3 +196,11 @@ def test_crash_mid_embed_then_rerun_equals_clean_run(db_url: str) -> None:
         clean = snapshot(conn)
     for k in ("filings", "sections", "chunks", "embeddings", "chunk_hash_digest", "vec_digest"):
         assert crashed_then_rerun[k] == clean[k], k
+
+
+def test_embedder_truncates_overlong_input_instead_of_crashing() -> None:
+    emb = get_embedder()
+    long_text = "revenue increased " * 700
+    assert emb.token_count(long_text) > 512
+    vec = emb.embed_documents([long_text, "short"])
+    assert vec.shape == (2, 384)

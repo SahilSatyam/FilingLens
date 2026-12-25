@@ -31,11 +31,12 @@ class Embedder:
         self.batch_size = batch_size
         self._model: Any = SentenceTransformer(str(path), device="cpu")
         self._model.max_seq_length = 512
-        self._model.tokenizer.model_max_length = 1_000_000  # counting only, silences the warning
 
     def token_count(self, text: str) -> int:
-        tok = self._model.tokenizer
-        return len(tok.encode(text, add_special_tokens=False))
+        ids = self._model.tokenizer(
+            text, add_special_tokens=False, truncation=False, verbose=False
+        )["input_ids"]
+        return len(ids)
 
     def embed_documents(self, texts: list[str]) -> np.ndarray:
         """Documents get no prefix."""
