@@ -28,6 +28,7 @@ from filinglens.retrieval.search import RRF_K
 log = get_logger(__name__)
 MODEL = "filinglens-retriever"
 CACHE = Path("data/cache/retriever_config.json")
+CONFIG_TAG = "config_json"
 REFRESH_S = 60.0
 
 
@@ -75,6 +76,8 @@ def register(art: RetrieverArtifact, c: MlflowClient | None = None) -> int:
     except Exception:  # noqa: BLE001 - already exists
         pass
     mv = c.create_model_version(MODEL, source=src, run_id=run_id)
+    # Same config as a tag: the serving API reads it with one bounded HTTP call.
+    c.set_model_version_tag(MODEL, str(mv.version), CONFIG_TAG, art.model_dump_json())
     return int(mv.version)
 
 
@@ -152,6 +155,9 @@ def fetch_alias(
 
     c = c or client()
     mv = c.get_model_version_by_alias(MODEL, alias)
+    tagged = (mv.tags or {}).get(CONFIG_TAG)
+    if tagged:
+        return int(mv.version), RetrieverArtifact.model_validate_json(tagged)
     local = mlflow.artifacts.download_artifacts(
         artifact_uri=f"{mv.source}/config.json", tracking_uri=get_settings().mlflow_tracking_uri
     )
@@ -215,6 +221,8 @@ class ConfigProvider:
             if self._art is not None:
                 self.status = f"degraded v{self.version} (cached)"
             return
+        if v != self.version or not self.status.startswith("ok"):
+            log.info("retriever config loaded", extra={"alias": self.alias, "version": v})
         self._art, self.version, self.status = art, v, f"ok v{v}"
         self.cache.parent.mkdir(parents=True, exist_ok=True)
         self.cache.write_text(
