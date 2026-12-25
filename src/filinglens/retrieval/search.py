@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
+import re
+from typing import Any, Literal
 
 import numpy as np
 import psycopg
@@ -33,6 +34,8 @@ class SearchParams(BaseModel):
     w_dense: float = 1.0
     w_lex: float = 0.7
     iterative_scan: str = "relaxed_order"  # off | strict_order | relaxed_order
+    # websearch: AND of all terms (Postgres websearch syntax). or: any term matches.
+    lexical_mode: Literal["websearch", "or"] = "websearch"
 
 
 class Candidate(BaseModel):
@@ -65,7 +68,7 @@ WITH dense AS (
   FROM chunks c
   JOIN filings f USING (filing_id)
   JOIN sections s ON s.section_id = c.section_id,
-       websearch_to_tsquery('english', %(qtext)s) q
+       {tsq} q
   WHERE c.tsv @@ q AND NOT c.is_toc {flt}
   ORDER BY ts_rank_cd(c.tsv, q, 32) DESC, c.chunk_id
   LIMIT %(cand)s
@@ -80,15 +83,28 @@ LIMIT %(limit)s
 """
 
 
-def _query(model_id: str) -> sql.Composed:
+def _query(model_id: str, mode: str = "websearch") -> sql.Composed:
     # The model id is inlined as a literal so the planner can match the partial HNSW index.
-    return sql.SQL(_HYBRID).format(model=sql.Literal(model_id), flt=sql.SQL(_FILTER))
+    tsq = (
+        "to_tsquery('english', %(qtext)s)"
+        if mode == "or"
+        else "websearch_to_tsquery('english', %(qtext)s)"
+    )
+    return sql.SQL(_HYBRID).format(
+        model=sql.Literal(model_id), flt=sql.SQL(_FILTER), tsq=sql.SQL(tsq)
+    )
+
+
+def or_query(text: str) -> str:
+    """Words joined by OR for to_tsquery. Non-word characters are dropped (no injection)."""
+    words = re.findall(r"[A-Za-z0-9]+", text)
+    return " | ".join(words) if words else "x"
 
 
 def _args(qvec: np.ndarray, qtext: str, filters: Filters, p: SearchParams) -> dict[str, Any]:
     return {
         "qvec": qvec,
-        "qtext": qtext,
+        "qtext": or_query(qtext) if p.lexical_mode == "or" else qtext,
         "tickers": filters.tickers,
         "years": filters.years,
         "items": filters.items,
@@ -122,7 +138,9 @@ def hybrid_search(
     params = params or SearchParams()
     with conn.transaction():
         _set_scan(conn, params)
-        rows = conn.execute(_query(model_id), _args(qvec, qtext, filters, params)).fetchall()
+        rows = conn.execute(
+            _query(model_id, params.lexical_mode), _args(qvec, qtext, filters, params)
+        ).fetchall()
     return [Candidate(chunk_id=r[0], rrf=float(r[1]), dense_rank=r[2], lex_rank=r[3]) for r in rows]
 
 
@@ -143,6 +161,6 @@ def explain_dense(
         _set_scan(conn, params)
         if force_index:
             conn.execute("SET LOCAL enable_seqscan = off")
-        stmt = sql.SQL("EXPLAIN ") + _query(model_id)
+        stmt = sql.SQL("EXPLAIN ") + _query(model_id, params.lexical_mode)
         rows = conn.execute(stmt, _args(qvec, qtext, filters, params)).fetchall()
     return "\n".join(r[0] for r in rows)

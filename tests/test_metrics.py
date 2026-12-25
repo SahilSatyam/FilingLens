@@ -62,3 +62,14 @@ def test_recall_rejects_empty_gold() -> None:
 def test_mean() -> None:
     assert mean([1.0, 0.5, 0.0]) == 0.5
     assert mean([]) == 0.0
+
+
+def test_ndcg_hand_computed() -> None:
+    from filinglens.eval.metrics import ndcg_at_k
+
+    r = [s(0, 50), s(90, 210), s(1000, 1100), s(480, 620)]
+    # hits at ranks 2 and 4: DCG = 1/log2(3) + 1/log2(5) = 0.630930 + 0.430677 = 1.061607
+    # ideal (2 gold): 1/log2(2) + 1/log2(3) = 1 + 0.630930 = 1.630930
+    assert ndcg_at_k(r, [G, G2], 4) == pytest.approx(0.650913, abs=1e-5)
+    assert ndcg_at_k([s(100, 200), s(500, 600)], [G, G2], 5) == 1.0
+    assert ndcg_at_k([s(0, 1)], [G], 5) == 0.0

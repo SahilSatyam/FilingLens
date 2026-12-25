@@ -1,0 +1,11 @@
+{
+ "ef_search": 100,
+ "candidates": 50,
+ "w_dense": 1.0,
+ "w_lex": 0.7,
+ "lexical_mode": "websearch",
+ "rerank": true,
+ "rerank_n": 30,
+ "reranker": "minilm-l6",
+ "top_k": 10
+}

@@ -3,6 +3,7 @@ same filing and overlaps at least 50% of the gold span. [R40, R41]"""
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
@@ -64,3 +65,16 @@ def reciprocal_rank(retrieved: Sequence[Span], gold: Sequence[Span]) -> float:
 
 def mean(xs: Sequence[float]) -> float:
     return sum(xs) / len(xs) if xs else 0.0
+
+
+def ndcg_at_k(retrieved: Sequence[Span], gold: Sequence[Span], k: int) -> float:
+    """Binary-relevance nDCG. Ideal list: one relevant chunk per gold span, capped at k."""
+    if not gold:
+        raise ValueError("nDCG needs gold spans")
+    dcg = sum(
+        1.0 / math.log2(i + 1)
+        for i, c in enumerate(retrieved[:k], start=1)
+        if any(is_hit(c, g) for g in gold)
+    )
+    ideal = sum(1.0 / math.log2(i + 1) for i in range(1, min(len(gold), k) + 1))
+    return dcg / ideal
