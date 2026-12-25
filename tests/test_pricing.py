@@ -41,4 +41,3 @@ def test_unknown_model_or_missing_tokens_is_none() -> None:
 def test_missing_cache_count_bills_all_input_as_miss() -> None:
     assert estimate_cost("deepseek-flash", 1000, 0, None) == pytest.approx(1000 * 0.30 / 1e6)
     assert estimate_cost("deepseek-flash", 1000, 0, 5000) == pytest.approx(1000 * 0.006 / 1e6)
-

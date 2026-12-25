@@ -25,16 +25,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     s = get_settings()
     configure_logging(s.log_level)
     app.state.pipeline = None
+    app.state.provider = None
     if os.environ.get("FILINGLENS_LOAD_MODELS", "1") == "1":
         from filinglens.agents.graph import Pipeline
         from filinglens.embedding import get_embedder
+        from filinglens.llmops.registry import ConfigProvider
         from filinglens.retrieval.rerank import get_reranker
 
+        provider = ConfigProvider()
+        app.state.provider = provider
         mode = os.environ.get("LLM_MODE", "live")
         app.state.pipeline = Pipeline(
             LLMClient(mode=mode),  # type: ignore[arg-type]
             get_embedder(),
             get_reranker(),
+            cfg_provider=provider.get,
         )
         log.info("pipeline ready", extra={"llm_mode": mode})
     yield
@@ -61,15 +66,31 @@ def _check_deps() -> dict[str, str]:
         out["portkey"] = "ok" if r.status_code < 500 else f"down: http {r.status_code}"
     except httpx.HTTPError as e:
         out["portkey"] = f"down: {type(e).__name__}"
+    try:
+        import redis
+
+        redis.Redis.from_url(get_settings().redis_url, socket_connect_timeout=2).ping()
+        out["redis"] = "ok"
+    except Exception as e:  # noqa: BLE001
+        out["redis"] = f"down: {type(e).__name__}"
     return out
 
 
 @app.get("/readyz")
 def readyz(request: Request) -> JSONResponse:
+    """Postgres, Redis, Portkey, pipeline and the retriever config by alias (R60).
+
+    The retriever line shows the registry version in use. `degraded` (MLflow down, cached copy)
+    and `file-default` (nothing registered yet) are reported but do not fail readiness.
+    """
     deps = _check_deps()
     deps["pipeline"] = "ok" if request.app.state.pipeline is not None else "not loaded"
     ok = all(v == "ok" for v in deps.values())
-    return JSONResponse({"status": "ready" if ok else "not_ready", **deps}, 200 if ok else 503)
+    prov = request.app.state.provider
+    info = prov.info() if prov is not None else {"status": "none", "version": None}
+    body = {"status": "ready" if ok else "not_ready", **deps, "retriever": info["status"],
+            "retriever_version": info["version"]}  # fmt: skip
+    return JSONResponse(body, 200 if ok else 503)
 
 
 @app.post("/v1/diligence/query", response_model=DiligenceAnswer)

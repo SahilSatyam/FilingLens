@@ -30,6 +30,7 @@ class State(TypedDict, total=False):
     trace_id: str
     run_id: str | None
     chunks: list[RetrievedChunk]
+    retriever_version: str
     timings: dict[str, int]
     model_out: ModelOutput | None
     fail_reason: str | None
@@ -55,35 +56,44 @@ class Pipeline:
         cfg: RetrievalConfig | None = None,
         settings: Settings | None = None,
         conn_factory: Callable[[], psycopg.Connection] = connect,
+        cfg_provider: Callable[[], RetrievalConfig] | None = None,
     ) -> None:
         self.s = settings or get_settings()
         self.client, self.embedder, self.reranker = client, embedder, reranker
         self.cfg = cfg or RetrievalConfig.model_validate_json(DEFAULT_CONFIG.read_text())
         self.conn_factory = conn_factory
+        self.cfg_provider = cfg_provider  # registry alias, refreshed by the provider
         self.prompt_text, self.prompt_version = load_prompt(ANSWER)
-        rr = getattr(reranker, "model_id", "none")
-        self.retriever_version = "r-" + _short_hash(
-            {**self.cfg.model_dump(), "embedder": embedder.model_id, "reranker": rr}
-        )
+        self.retriever_version = self.version_for(self.cfg)
         self.graph = self._build()
+
+    def version_for(self, cfg: RetrievalConfig) -> str:
+        rr = getattr(self.reranker, "model_id", "none")
+        return "r-" + _short_hash(
+            {**cfg.model_dump(), "embedder": self.embedder.model_id, "reranker": rr}
+        )
+
+    def current_cfg(self) -> RetrievalConfig:
+        return self.cfg_provider() if self.cfg_provider else self.cfg
 
     # --- nodes -------------------------------------------------------------------------
     def _retrieve(self, st: State) -> State:
         q = st["query"]
         flt = Filters(tickers=q.tickers, years=q.filing_years, items=q.items)
+        cfg = self.current_cfg()
         with self.conn_factory() as conn:
             res = retrieve(
                 conn,
                 self.embedder,
-                self.reranker if self.cfg.rerank else None,
+                self.reranker if cfg.rerank else None,
                 q.question,
                 flt,
                 top_k=q.top_k,
-                rerank_n=self.cfg.rerank_n,
-                params=self.cfg.search_params(),
+                rerank_n=cfg.rerank_n,
+                params=cfg.search_params(),
             )
         t = {k: int(v) for k, v in res.timings_ms.items() if k != "total"}
-        return {"chunks": res.chunks, "timings": t}
+        return {"chunks": res.chunks, "timings": t, "retriever_version": self.version_for(cfg)}
 
     def _generate(self, st: State) -> State:
         q, chunks = st["query"], st["chunks"]
@@ -144,7 +154,7 @@ class Pipeline:
             summary=summary,
             claims=claims,
             retrieved_chunk_ids=[c.chunk_id for c in chunks],
-            retriever_version=self.retriever_version,
+            retriever_version=st.get("retriever_version", self.retriever_version),
             prompt_version=self.prompt_version,
             trace_id=st["trace_id"],
             latency_ms=timings,
