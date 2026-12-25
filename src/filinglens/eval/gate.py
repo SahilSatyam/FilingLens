@@ -64,43 +64,43 @@ def evaluate_gate(
     failed_hard = {k: int(hard.get(k, 0)) for k in HARD_KEYS if hard.get(k, 0) > 0}
     if failed_hard:
         msgs.append(f"HARD GATE FAILED: {failed_hard}")
-        return GateResult(
-            exit_code=EXIT_HARD, hard_failures=failed_hard, regressions=[], floor_failures=[],
-            messages=msgs,
-        )  # fmt: skip
-    if dataset_hash != baseline.dataset_hash:
+    same_data = dataset_hash == baseline.dataset_hash
+    if not same_data:
         msgs.append(
             f"dataset hash {dataset_hash[:12]} differs from baseline {baseline.dataset_hash[:12]}: "
             "regenerate the baseline in a PR that cites the run ID (R49)"
         )
-        return GateResult(
-            exit_code=EXIT_BASELINE, hard_failures={}, regressions=[], floor_failures=[],
-            messages=msgs,
-        )  # fmt: skip
     regressions: list[str] = []
-    for name, base in sorted(baseline.metrics.items()):
-        if name not in metrics:
-            regressions.append(f"{name}: missing from this run")
-            continue
-        cur = metrics[name]
-        drop = base - cur
-        line = f"{name}: {cur:.4f} vs baseline {base:.4f} (drop {drop:+.4f}, limit {TOLERANCE})"
-        if drop > TOLERANCE + EPS:
-            regressions.append(line)
-        msgs.append(line)
-    floor_failures = [
-        f"{n}: {metrics.get(n, 0.0):.4f} is below floor {f:.4f}"
-        for n, f in sorted(baseline.floors.items())
-        if metrics.get(n, 0.0) < f - EPS
-    ]
+    floor_failures: list[str] = []
+    if same_data:  # metric comparison is also shown next to a hard failure
+        for name, base in sorted(baseline.metrics.items()):
+            if name not in metrics:
+                regressions.append(f"{name}: missing from this run")
+                continue
+            cur = metrics[name]
+            drop = base - cur
+            line = f"{name}: {cur:.4f} vs baseline {base:.4f} (drop {drop:+.4f}, limit {TOLERANCE})"
+            if drop > TOLERANCE + EPS:
+                regressions.append(line)
+            msgs.append(line)
+        floor_failures = [
+            f"{n}: {metrics.get(n, 0.0):.4f} is below floor {f:.4f}"
+            for n, f in sorted(baseline.floors.items())
+            if metrics.get(n, 0.0) < f - EPS
+        ]
     if counts:
         msgs.append(
             f"counts: {counts} (one question moves a rate by 1/n; owner decides borderline)"
         )
-    code = EXIT_REGRESSION if (regressions or floor_failures) else EXIT_PASS
+    if failed_hard:
+        code = EXIT_HARD
+    elif not same_data:
+        code = EXIT_BASELINE
+    else:
+        code = EXIT_REGRESSION if (regressions or floor_failures) else EXIT_PASS
     return GateResult(
-        exit_code=code, hard_failures={}, regressions=regressions, floor_failures=floor_failures,
-        messages=msgs,
+        exit_code=code, hard_failures=failed_hard, regressions=regressions,
+        floor_failures=floor_failures, messages=msgs,
     )  # fmt: skip
 
 

@@ -58,6 +58,18 @@ def _quotes_verbatim(a: DiligenceAnswer, texts: dict[int, tuple[str, str, int, i
     return bad
 
 
+def check_answer(
+    q: Question, a: DiligenceAnswer, texts: dict[int, tuple[str, str, int, int]]
+) -> dict[str, int]:
+    """Hard-gate violations of one answer (R45), checked independently of the verifier."""
+    ids = {ct.chunk_id for c in a.claims for ct in c.citations}
+    return {
+        "cited_id_not_retrieved": sum(i not in set(a.retrieved_chunk_ids) for i in ids),
+        "quote_not_verbatim": _quotes_verbatim(a, texts),
+        "figure_in_unanswerable": int(q.type == "unanswerable" and has_figures(a)),
+    }
+
+
 def run_once(
     conn: psycopg.Connection,
     pipe: Pipeline,
@@ -77,10 +89,8 @@ def run_once(
         try:
             a = pipe.run(DiligenceQuery(question=q.question), run_id=run_id)
             ids = sorted({ct.chunk_id for c in a.claims for ct in c.citations})
-            hard["cited_id_not_retrieved"] += sum(i not in set(a.retrieved_chunk_ids) for i in ids)
-            hard["quote_not_verbatim"] += _quotes_verbatim(a, chunk_texts(conn, ids) if ids else {})
-            if q.type == "unanswerable" and has_figures(a):
-                hard["figure_in_unanswerable"] += 1
+            for k, n in check_answer(q, a, chunk_texts(conn, ids) if ids else {}).items():
+                hard[k] += n
             results.append(score_question(q, a, conn, client, run_id))
         except CassetteMiss:
             hard["cassette_miss"] += 1

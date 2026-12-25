@@ -70,3 +70,9 @@ def test_gate_files_missing_or_bad_baseline(tmp_path: Path) -> None:
     good = tmp_path / "g.json"
     good.write_text(BASE.model_dump_json())
     assert gate_files(m, good).exit_code == EXIT_PASS
+
+
+def test_hard_failure_still_reports_the_metric_regressions() -> None:
+    r = evaluate_gate({**OK, "mrr": 0.1}, {"cassette_miss": 3}, "h", BASE)
+    assert r.exit_code == EXIT_HARD and r.hard_failures == {"cassette_miss": 3}
+    assert any(x.startswith("mrr") for x in r.regressions)

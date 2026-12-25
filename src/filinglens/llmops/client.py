@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from pathlib import Path
 from typing import Literal
@@ -27,7 +28,7 @@ from filinglens.logging import get_logger
 log = get_logger(__name__)
 Mode = Literal["live", "record", "replay"]
 Purpose = Literal["generate", "judge", "draft_question"]
-CASSETTE_DIR = Path("eval/cassettes")
+CASSETTE_DIR = Path(os.environ.get("FILINGLENS_CASSETTE_DIR", "eval/cassettes"))
 PORTKEY_CONFIG = Path("config/portkey.json")
 
 
