@@ -33,17 +33,17 @@ Goal: the 6 filings are downloaded, split into Items and chunks, embedded, and s
 
 Goal: hybrid retrieval works, is measured on an owner-approved golden set, and the lexical choice is tested.
 
-- [ ] T2.1 Retrieval SQL (dense + lexical + RRF) with filters, `ef_search`, and `iterative_scan` check. `EXPLAIN` test that the partial HNSW index is used. [R19, R20, R22, R23]
-- [ ] T2.2 Reranker module (MiniLM-L6) over the top 30 to 50. [R21]
-- [ ] T2.3 Retriever service function with timings per stage. [R24]
-- [ ] T2.4 Golden set tooling: schema, loader, hash, offset validator (every gold quote must match the frozen text at its offsets). [R37, R38, R44]
-- [ ] T2.5 Draft golden questions from raw filings (not from indexed chunks), 40 total: 10 dev, 30 test, at least 4 unanswerable, cross-year on Weyco. Paraphrase questions. Mark all `status=draft`. [R37, R39]
-- [ ] T2.6 Owner review of all drafts. Only `approved` rows count. (Owner task; workers wait.) [R39]
-- [ ] T2.7 Metrics module: Recall@5, Recall@10, MRR, Precision@K, overlap rule. Unit tests with hand-computed cases written from scratch. [R40, R41]
-- [ ] T2.8 Retrieval-only eval run on dev, logged to MLflow and `eval_runs`. Tune `ef_search`, RRF weights, candidate counts on dev only. [R23, R44, R51]
-- [ ] T2.9 Lexical comparison: `ts_rank_cd` vs pg_search BM25 (pinned, separate throwaway container, not in compose) on lexical Recall@50. Write the result and decision to `docs/reports/m2_lexical.md`. [R27]
-- [ ] T2.10 Optional A/B: bge-reranker-base offline, report nDCG gain against latency. Adopt only with owner approval. [R21]
-- [ ] T2.11 Run on test split once, with config frozen, and log it. [R44]
+- [x] T2.1 Retrieval SQL (dense + lexical + RRF) with filters, `ef_search`, and `iterative_scan` check. `EXPLAIN` test that the partial HNSW index is used. [R19, R20, R22, R23]
+- [x] T2.2 Reranker module (MiniLM-L6) over the top 30 to 50. [R21]
+- [x] T2.3 Retriever service function with timings per stage. [R24]
+- [x] T2.4 Golden set tooling: schema, loader, hash, offset validator (every gold quote must match the frozen text at its offsets). [R37, R38, R44]
+- [x] T2.5 Draft golden questions from raw filings (not from indexed chunks), 40 total: 10 dev, 30 test, at least 4 unanswerable, cross-year on Weyco. Paraphrase questions. Mark all `status=draft`. [R37, R39]
+- [x] T2.6 Owner review of all drafts. Only `approved` rows count. (Owner task; workers wait.) [R39]
+- [x] T2.7 Metrics module: Recall@5, Recall@10, MRR, Precision@K, overlap rule. Unit tests with hand-computed cases written from scratch. [R40, R41]
+- [x] T2.8 Retrieval-only eval run on dev, logged to MLflow and `eval_runs`. Tune `ef_search`, RRF weights, candidate counts on dev only. [R23, R44, R51]
+- [x] T2.9 Lexical comparison: `ts_rank_cd` vs pg_search BM25 (pinned, separate throwaway container, not in compose) on lexical Recall@50. Write the result and decision to `docs/reports/m2_lexical.md`. [R27]
+- [x] T2.10 Optional A/B: bge-reranker-base offline, report nDCG gain against latency. Adopt only with owner approval. [R21]
+- [x] T2.11 Run on test split once, with config frozen, and log it. [R44]
 
 **M2 verification checks**
 1. Retrieval returns the full `top_k` with each filter combination (ticker, year, Item) on a test list of queries. [R22]
@@ -117,3 +117,4 @@ Every R1 to R68 appears in at least one task (a range such as R5-R10 covers each
 5. **Small test set (30 test questions)**: differences under about 3 points are noise. The 0.02 tolerance can pass or fail on one question flip; the gate reports counts and the owner decides borderline cases.
 6. **Family bias** in the judge (same vendor as the generator) is not removed by calibration. State it in the final report.
 7. **Compose boot time and RAM** on the owner's machine are unknown; Postgres, Redis, MLflow, Portkey, a worker and an API with two models loaded could be heavy.
+
