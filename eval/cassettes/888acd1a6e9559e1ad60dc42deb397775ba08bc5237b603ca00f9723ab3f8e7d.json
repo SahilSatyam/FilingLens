@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"Sales of the Company’s second largest product, STELARA (ustekinumab) accounted for approximately 6.5% of the Company's total revenues for fiscal 2025.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 614,
+  "tokens_out": 190,
+  "cassette_key": "888acd1a6e9559e1ad60dc42deb397775ba08bc5237b603ca00f9723ab3f8e7d"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Florsheim Australia's net sales were $23.6 million in fiscal 2024, down 20% from $29.6 million in 2023.\", \"claims\": [{\"text\": \"Florsheim Australia's net sales totaled $23.6 million in 2024.\", \"citations\": [{\"chunk_id\": 1401, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"Net sales at Florsheim Australia totaled $23.6 million in 2024, down 20% from $29.6 million in 2023.\"}]}, {\"text\": \"Florsheim Australia's net sales declined 20% in 2024 from $29.6 million in 2023.\", \"citations\": [{\"chunk_id\": 1401, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"Net sales at Florsheim Australia totaled $23.6 million in 2024, down 20% from $29.6 million in 2023.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2713,
+  "tokens_out": 241,
+  "cassette_key": "489d34a86f0117b359312604e806bcbe866d08203f868476bd2377ad74092a35"
+ }
+}

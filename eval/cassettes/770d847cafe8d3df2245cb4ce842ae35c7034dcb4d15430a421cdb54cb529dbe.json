@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Net sales at Florsheim Australia totaled $23.6 million in 2024, down 20% from $29.6 million in 2023.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 527,
+  "tokens_out": 48,
+  "cassette_key": "770d847cafe8d3df2245cb4ce842ae35c7034dcb4d15430a421cdb54cb529dbe"
+ }
+}

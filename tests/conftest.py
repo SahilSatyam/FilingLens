@@ -23,7 +23,7 @@ ADMIN_URL = os.environ.get(
 
 
 def _admin() -> psycopg.Connection:
-    return psycopg.connect(ADMIN_URL, autocommit=True, connect_timeout=3)
+    return psycopg.connect(ADMIN_URL, autocommit=True, connect_timeout=10)
 
 
 @pytest.fixture()
@@ -44,3 +44,4 @@ def db_url(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
         get_settings.cache_clear()
         admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
         admin.close()
+

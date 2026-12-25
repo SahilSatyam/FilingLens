@@ -137,6 +137,13 @@ Consequences for M3:
 - The response `model` field read `deepseek-flash` for a request with `deepseek-chat`. DeepSeek maps the alias to another model name. Log the returned `model` in `llm_calls` (already planned, R36) and do not pin on the request name.
 - Not checked: `on_status_codes`, retry behaviour under real 429/5xx, `/v1/embeddings`.
 
+### 7.1 Update after M1/M3 (2026-12-25)
+- Docker image `portkeyai/gateway:1.15.2` was run in compose: 200 with `x-portkey-provider: deepseek`, 200 with the retry config header, 408 `timeout_error` with `request_timeout: 1`. Same as the npm package.
+- The config header value must be one line with no trailing newline. A newline made the HTTP client fail with "Illegal header value". `LLMClient` re-serializes `config/portkey.json` compactly.
+- From a Windows host, POSTs to `localhost:8787` and some GETs to the published ports can reset or time out after a container is recreated (Docker Desktop port forwarding). `docker compose restart <service>` fixed it. Inside the compose network there is no problem.
+- **T3.10, DeepSeek JSON mode and temperature (real calls through Portkey):** both `deepseek-chat` and `deepseek-reasoner` accept `response_format={"type":"json_object"}` and `temperature=0` together, and returned valid JSON each time. Two identical temperature-0 calls gave identical output on both models. Both requests report the returned model name `deepseek-flash`. The reasoner call used 4 to 5 times more completion tokens (hidden reasoning) for the same answer, and its `reasoning_content` was empty. The prompt must contain the word "json" for JSON mode.
+- Consequence: generator and judge are the same underlying model with different modes. The family-bias risk (open risk 6) is at its worst case. State it in the final report.
 ## 8. Running M1 without Docker (what the M1 host did)
 
 Brew could not install here (its sandbox failed inside the agent sandbox), so: Postgres 16.2 with pgvector 0.6.2 from the `pgserver` wheel (`.venv`), Redis 7.2.5 built from source into `.local/`. Both are bound to localhost. `scripts/local_stack.sh` has the worker start, kill, reset and timed-ingest helpers. Note pgvector 0.6.2 is older than the 0.8 in compose: `hnsw.iterative_scan` does not exist there, so that check stays for M2 on the compose image.
+

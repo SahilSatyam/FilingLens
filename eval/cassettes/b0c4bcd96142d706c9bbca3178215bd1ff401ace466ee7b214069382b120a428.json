@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Johnson & Johnson completed the acquisition of Intra-Cellular Therapies, the maker of CAPLYTA, on April 2, 2025.\", \"claims\": [{\"text\": \"Johnson & Johnson completed the acquisition of Intra-Cellular, which added CAPLYTA (lumateperone), on April 2, 2025.\", \"citations\": [{\"chunk_id\": 968, \"ticker\": \"JNJ\", \"filing_year\": 2025, \"quote\": \"On April 2, 2025, the Company completed the acquisition of Intra-Cellular, a biopharmaceutical company focused on the development and commercialization of therapeutics for central nervous system disorders.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3090,
+  "tokens_out": 153,
+  "cassette_key": "b0c4bcd96142d706c9bbca3178215bd1ff401ace466ee7b214069382b120a428"
+ }
+}

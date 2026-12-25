@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"contradicted\", \"evidence_quote\": \"On April 2, 2025, the Company completed the acquisition of Intra-Cellular, a biopharmaceutical company focused on the development and commercialization of therapeutics for central nervous system disorders.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 675,
+  "tokens_out": 121,
+  "cassette_key": "de9e0b2aecef8f80597ab4c85a008c0bee4aeac5cc7479182456e0a7d76fdbcf"
+ }
+}

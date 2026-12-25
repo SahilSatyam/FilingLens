@@ -61,16 +61,16 @@ Goal: hybrid retrieval works, is measured on an owner-approved golden set, and t
 
 Goal: grounded answers through DeepSeek and Portkey, verified in code, served by FastAPI and as a LangChain tool.
 
-- [ ] T3.1 LLM client: OpenAI SDK to Portkey, headers per design section 7, `llm_calls` logging, key redaction, replay/record mode switch. [R28, R35, R36, R62]
-- [ ] T3.2 Prompts `filinglens-answer` and `filinglens-judge` as files plus registry registration. [R29, R34, R57]
-- [ ] T3.3 Pydantic schemas of design section 4. Unit tests: extra field rejected, empty citations rejected. [R30, R59]
-- [ ] T3.4 Verifier module (pure code) with unit tests for: missing chunk ID, non-verbatim quote, wrong year, all claims dropped, empty retrieval. [R31-R33]
-- [ ] T3.5 LangGraph graph `retrieve -> generate -> verify`; `refused` and `not_disclosed` paths. [R29, R32, R33]
-- [ ] T3.6 FastAPI routes `/v1/diligence/query`, `/healthz`, `/readyz`; LangChain tool `query_10k_diligence` over the same function. [R58-R60]
-- [ ] T3.7 Judge module: per-claim enum verdicts, verified evidence quotes, cache, score in code. [R42, R43]
-- [ ] T3.8 Judge calibration: hand-label 30 to 50 (claim, context) pairs (owner or approved worker draft with owner check), report agreement. [R43]
-- [ ] T3.9 End-to-end eval (live) on dev: groundedness, citation precision, abstention rate. Record cassettes. [R41, R46]
-- [ ] T3.10 Check DeepSeek JSON mode and temperature support for both models; record in `docs/runbook.md`. [R35]
+- [x] T3.1 LLM client: OpenAI SDK to Portkey, headers per design section 7, `llm_calls` logging, key redaction, replay/record mode switch. [R28, R35, R36, R62]
+- [x] T3.2 Prompts `filinglens-answer` and `filinglens-judge` as files plus registry registration. [R29, R34, R57]
+- [x] T3.3 Pydantic schemas of design section 4. Unit tests: extra field rejected, empty citations rejected. [R30, R59]
+- [x] T3.4 Verifier module (pure code) with unit tests for: missing chunk ID, non-verbatim quote, wrong year, all claims dropped, empty retrieval. [R31-R33]
+- [x] T3.5 LangGraph graph `retrieve -> generate -> verify`; `refused` and `not_disclosed` paths. [R29, R32, R33]
+- [x] T3.6 FastAPI routes `/v1/diligence/query`, `/healthz`, `/readyz`; LangChain tool `query_10k_diligence` over the same function. [R58-R60]
+- [x] T3.7 Judge module: per-claim enum verdicts, verified evidence quotes, cache, score in code. [R42, R43]
+- [x] T3.8 Judge calibration: hand-label 30 to 50 (claim, context) pairs (owner or approved worker draft with owner check), report agreement. [R43]
+- [x] T3.9 End-to-end eval (live) on dev: groundedness, citation precision, abstention rate. Record cassettes. [R41, R46]
+- [x] T3.10 Check DeepSeek JSON mode and temperature support for both models; record in `docs/runbook.md`. [R35]
 
 **M3 verification checks**
 1. `curl` of 5 sample questions returns schema-valid answers; every quote is a verbatim substring of its cited chunk (script check, not eyeballing). [R30, R31]
@@ -119,5 +119,6 @@ Every R1 to R68 appears in at least one task (a range such as R5-R10 covers each
 5. **Small test set (30 test questions)**: differences under about 3 points are noise. The 0.02 tolerance can pass or fail on one question flip; the gate reports counts and the owner decides borderline cases.
 6. **Family bias** in the judge (same vendor as the generator) is not removed by calibration. State it in the final report.
 7. **Compose boot time and RAM** on the owner's machine are unknown; Postgres, Redis, MLflow, Portkey, a worker and an API with two models loaded could be heavy.
+
 
 

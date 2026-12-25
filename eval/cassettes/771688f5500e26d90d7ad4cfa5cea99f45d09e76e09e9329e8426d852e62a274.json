@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"not_in_context\", \"evidence_quote\": null}",
+  "model": "deepseek-flash",
+  "tokens_in": 712,
+  "tokens_out": 39,
+  "cassette_key": "771688f5500e26d90d7ad4cfa5cea99f45d09e76e09e9329e8426d852e62a274"
+ }
+}

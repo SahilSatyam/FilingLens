@@ -12,6 +12,9 @@ COPY src ./src
 RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu .
 
 COPY alembic.ini ./
+COPY prompts ./prompts
+COPY config ./config
+COPY eval/retrieval_config.json ./eval/retrieval_config.json
 COPY alembic ./alembic
 RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('BAAI/bge-small-en-v1.5'); snapshot_download('cross-encoder/ms-marco-MiniLM-L-6-v2')"
 

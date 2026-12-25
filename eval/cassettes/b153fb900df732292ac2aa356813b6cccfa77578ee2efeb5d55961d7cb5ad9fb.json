@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"On April 2, 2025, the Company completed the acquisition of Intra-Cellular, a biopharmaceutical company focused on the development and commercialization of therapeutics for central nervous system disorders. This acquisition advances the Company’s industry-leading portfolio in mental health with the addition of CAPLYTA (lumateperone), the first and only U.S. FDA-approved treatment for bipolar I and II depression as an adjunctive therapy and monotherapy and is also approved for the treatment of schizophrenia in adults.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 675,
+  "tokens_out": 330,
+  "cassette_key": "b153fb900df732292ac2aa356813b6cccfa77578ee2efeb5d55961d7cb5ad9fb"
+ }
+}

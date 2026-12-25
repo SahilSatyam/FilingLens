@@ -1,0 +1,84 @@
+"""LLM client modes, cassettes and key handling, with a fake SDK (no network). [R36, R45, R46]"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from filinglens.llmops.client import CassetteMiss, LLMClient, request_key
+
+
+def fake_sdk(calls: list[dict[str, Any]]) -> Any:
+    def create(**kw: Any) -> Any:
+        calls.append(kw)
+        msg = SimpleNamespace(content='{"ok": true}')
+        return SimpleNamespace(
+            model="deepseek-flash",
+            choices=[SimpleNamespace(message=msg)],
+            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=3),
+        )
+
+    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+
+def make(mode: str, tmp: Path, calls: list[dict[str, Any]]) -> LLMClient:
+    c = LLMClient(mode=mode, cassette_dir=tmp, log_calls=False)  # type: ignore[arg-type]
+    c._sdk = fake_sdk(calls)
+    return c
+
+
+KW: dict[str, Any] = dict(
+    purpose="generate",
+    model="deepseek-chat",
+    system="s",
+    user="u",
+    prompt_version="v",
+    trace_id="t",
+)
+
+
+def test_record_writes_cassette_and_second_call_hits_it(tmp_path: Path) -> None:
+    calls: list[dict[str, Any]] = []
+    c = make("record", tmp_path, calls)
+    a = c.chat_json(**KW)
+    b = c.chat_json(**KW)
+    assert a.status == "ok" and b.status == "cassette_hit" and len(calls) == 1
+    assert a.content == b.content and a.model == "deepseek-flash"
+    assert len(list(tmp_path.glob("*.json"))) == 1
+
+
+def test_replay_never_calls_network_and_misses_raise(tmp_path: Path) -> None:
+    calls: list[dict[str, Any]] = []
+    make("record", tmp_path, calls).chat_json(**KW)
+    rep = make("replay", tmp_path, calls)
+    assert rep.chat_json(**KW).status == "cassette_hit" and len(calls) == 1
+    with pytest.raises(CassetteMiss):
+        rep.chat_json(**{**KW, "user": "different"})
+    assert len(calls) == 1
+
+
+def test_request_key_depends_on_every_input() -> None:
+    base = request_key("m", "s", "u", 0.0, 10)
+    assert base == request_key("m", "s", "u", 0.0, 10)
+    for other in (("m2", "s", "u", 0.0, 10), ("m", "s2", "u", 0.0, 10), ("m", "s", "u2", 0.0, 10),
+                  ("m", "s", "u", 0.5, 10), ("m", "s", "u", 0.0, 11)):  # fmt: skip
+        assert request_key(*other) != base
+
+
+def test_cassette_and_headers_hold_no_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-" + "0123456789abcdef" * 2)
+    from filinglens.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        calls: list[dict[str, Any]] = []
+        c = make("record", tmp_path, calls)
+        c.chat_json(**KW)
+        blob = "".join(p.read_text() for p in tmp_path.glob("*.json"))
+        assert "sk-0123" not in blob
+        assert "sk-0123" not in str(c._headers)
+    finally:
+        get_settings.cache_clear()

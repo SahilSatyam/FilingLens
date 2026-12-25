@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Apple's total gross margin percentage was 48.8% in fiscal 2026.\", \"claims\": [{\"text\": \"Apple's total gross margin percentage was 48.8% in fiscal 2026.\", \"citations\": [{\"chunk_id\": 89, \"ticker\": \"AAPL\", \"filing_year\": 2026, \"quote\": \"| Total gross margin percentage | 48.8% | 46.9% | 46.2% |\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2494,
+  "tokens_out": 116,
+  "cassette_key": "46ac8d3f52a9cc7336014f07baf10afe16b5fad98a7d4a5d3dbc63a022266a44"
+ }
+}

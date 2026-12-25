@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"In the fourth quarter of fiscal 2025, Weyco declared a special cash dividend of $2.00 per share, and it paid $7.7 million in cash dividends during 2025.\", \"claims\": [{\"text\": \"In the fourth quarter of 2025, Weyco declared a special cash dividend of $2.00 per share.\", \"citations\": [{\"chunk_id\": 1171, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"In the fourth quarter of 2025, we declared our regular quarterly dividend of $0.27 per share as well as a special cash dividend of $2.00 per share\"}]}, {\"text\": \"Cash dividends paid in 2025 totaled $7.7 million.\", \"citations\": [{\"chunk_id\": 1186, \"ticker\": \"WEYS\", \"filing_year\": 2025, \"quote\": \"Cash dividends paid in 2025 totaled $7.7 million and included three dividend payments that were both declared and paid in 2025.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2988,
+  "tokens_out": 244,
+  "cassette_key": "27b2b3cf059c56602a73c83c678c87069b0d4dfb1721eadbd7023ece0c7ff899"
+ }
+}

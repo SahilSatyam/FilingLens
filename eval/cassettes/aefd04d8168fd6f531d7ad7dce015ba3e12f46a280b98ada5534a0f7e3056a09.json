@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"ExxonMobil's non-GAAP cash flow from operations and asset sales was $55,128 million in 2025.\", \"claims\": [{\"text\": \"ExxonMobil's cash flow from operations and asset sales (Non-GAAP) was 55,128 million dollars in 2025.\", \"citations\": [{\"chunk_id\": 1115, \"ticker\": \"XOM\", \"filing_year\": 2025, \"quote\": \"Cash flow from operations and asset sales (Non-GAAP) | 55,128 | 60,009 | 59,447\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 2458,
+  "tokens_out": 139,
+  "cassette_key": "aefd04d8168fd6f531d7ad7dce015ba3e12f46a280b98ada5534a0f7e3056a09"
+ }
+}

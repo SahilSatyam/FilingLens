@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"supported\",\"evidence_quote\":\"| Cash flow from operations and asset sales (Non-GAAP) | 55,128 | 60,009 | 59,447 |\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 409,
+  "tokens_out": 121,
+  "cassette_key": "cfaaed5becf2c0b69041855754d02bd1626b66be7a3c3241bf976da60726f1d4"
+ }
+}

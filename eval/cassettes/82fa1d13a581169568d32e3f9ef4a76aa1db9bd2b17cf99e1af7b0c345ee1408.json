@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"contradicted\", \"evidence_quote\": \"Cash dividends paid in 2025 totaled $7.7 million and included three dividend payments that were both declared and paid in 2025.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 608,
+  "tokens_out": 366,
+  "cassette_key": "82fa1d13a581169568d32e3f9ef4a76aa1db9bd2b17cf99e1af7b0c345ee1408"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"contradicted\", \"evidence_quote\": \"BOGS sales declined 27% in 2024, compared to the prior year.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 601,
+  "tokens_out": 67,
+  "cassette_key": "213bdbf2ae1a58fb4333b0da8a5b4735b65f67b42d9a2c248e4e21ad9753006f"
+ }
+}

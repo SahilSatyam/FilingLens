@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"Sales of STELARA in the United States were approximately $3.8 billion in fiscal 2025.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 580,
+  "tokens_out": 52,
+  "cassette_key": "fd38c0e64f23aed69fd5c5d5b01a3be7d0725b54db8c75b29ab11bf61cb01af9"
+ }
+}

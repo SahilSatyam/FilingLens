@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"For the Forsake trademark, given the brand’s reduced sales in 2024, we wrote-off the remaining value of its trademark of $0.3 million as of December 31, 2024.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 618,
+  "tokens_out": 77,
+  "cassette_key": "8935284d2ab7435455349b30a8a710af682f9cb439668012eb5f08dc40146429"
+ }
+}

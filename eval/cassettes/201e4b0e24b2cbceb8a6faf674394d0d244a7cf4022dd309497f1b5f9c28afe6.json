@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\":\"contradicted\",\"evidence_quote\":\"Sales of Stacy Adams, Nunn Bush, and BOGS brands were down for the year, mainly as a result of lower demand, partially offset by the July 1, 2025 price increase.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 646,
+  "tokens_out": 1595,
+  "cassette_key": "201e4b0e24b2cbceb8a6faf674394d0d244a7cf4022dd309497f1b5f9c28afe6"
+ }
+}

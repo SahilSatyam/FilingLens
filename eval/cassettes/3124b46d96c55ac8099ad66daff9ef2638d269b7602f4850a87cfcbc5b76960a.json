@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"supported\", \"evidence_quote\": \"In the fourth quarter of 2025, we declared our regular quarterly dividend of $0.27 per share as well as a special cash dividend of $2.00 per share, for a total of $21.6 million; this dividend was paid to shareholders on January 9, 2026.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 474,
+  "tokens_out": 330,
+  "cassette_key": "3124b46d96c55ac8099ad66daff9ef2638d269b7602f4850a87cfcbc5b76960a"
+ }
+}

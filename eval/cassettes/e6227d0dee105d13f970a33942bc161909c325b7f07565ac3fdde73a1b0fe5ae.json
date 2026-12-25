@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-reasoner",
+  "temperature": 0.0,
+  "max_tokens": 2000,
+  "prompt_version": "filinglens-judge@784e6546"
+ },
+ "response": {
+  "content": "{\"verdict\": \"contradicted\", \"evidence_quote\": \"BOGS website sales were also impacted by fewer promotional activities in 2025.\"}",
+  "model": "deepseek-flash",
+  "tokens_in": 534,
+  "tokens_out": 111,
+  "cassette_key": "e6227d0dee105d13f970a33942bc161909c325b7f07565ac3fdde73a1b0fe5ae"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "request": {
+  "model": "deepseek-chat",
+  "temperature": 0.0,
+  "max_tokens": 1500,
+  "prompt_version": "filinglens-answer@d87c5e56"
+ },
+ "response": {
+  "content": "{\"status\": \"answered\", \"summary\": \"Forsake's sales declined in 2024, leading Weyco to write off the remaining $0.3 million value of its trademark as of December 31, 2024. The provided context does not describe any separate fiscal 2025 decision about Forsake.\", \"claims\": [{\"text\": \"Forsake had reduced sales in 2024.\", \"citations\": [{\"chunk_id\": 1447, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"For the Forsake trademark, given the brand’s reduced sales in 2024, we wrote-off the remaining value of its trademark of $0.3 million as of December 31, 2024.\"}]}, {\"text\": \"Weyco wrote off the remaining $0.3 million value of the Forsake trademark as of December 31, 2024.\", \"citations\": [{\"chunk_id\": 1447, \"ticker\": \"WEYS\", \"filing_year\": 2024, \"quote\": \"For the Forsake trademark, given the brand’s reduced sales in 2024, we wrote-off the remaining value of its trademark of $0.3 million as of December 31, 2024.\"}]}]}",
+  "model": "deepseek-flash",
+  "tokens_in": 3403,
+  "tokens_out": 278,
+  "cassette_key": "79027faece93313ce7af98010c8907d70470bf2e3b108881cc66e665ca4d27fc"
+ }
+}
