@@ -99,8 +99,7 @@ The GPU run goes outside Docker, in a venv with CUDA torch. It needs an NVIDIA d
 ```
 docker compose up -d postgres redis
 uv venv .venv-gpu --python 3.12
-echo "torch==2.14.1+cu130" > gpu-override.txt
-uv pip install --python .venv-gpu --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cu130 --override gpu-override.txt -e .
+uv pip install --python .venv-gpu --torch-backend cu130 -e .
 .venv-gpu/bin/python -c "import torch; print(torch.cuda.is_available())"     # must print True
 ```
 
@@ -117,7 +116,7 @@ $env:DATA_DIR="./data"
 
 On Linux or macOS, use `export` for the same four variables.
 
-If CUDA is missing, the code stops with `EMBED_DEVICE=cuda but no CUDA device is available`. It does not fall back to CPU. `pyproject.toml` pins `torch==2.16.0`, and the CUDA index has no such build. The override file replaces that pin in this venv only, with `torch==2.14.1+cu130`. The resolver accepted this line in a dry run on this repo (134 packages). If your driver needs another CUDA build, change `cu130` in both places, and pick a torch version that exists on that index. Do not commit `gpu-override.txt`.
+If CUDA is missing, the code stops with `EMBED_DEVICE=cuda but no CUDA device is available`. It does not fall back to CPU. `pyproject.toml` allows `torch>=2.14.1,<2.17`, so the CPU build (2.16.x) and the CUDA build (`2.14.1+cu130`) both fit. `--torch-backend cu130` makes uv take torch from the CUDA 13.0 index (needs uv 0.8 or later). For another driver, use another backend such as `cu128`, or `auto` to let uv pick from the driver.
 
 ## 4. Check and ask
 
