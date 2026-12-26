@@ -28,11 +28,12 @@ The verifier keeps a claim only if all of these hold:
 | Groundedness (LLM judge) | 58 of 60 claims |
 | Unanswerable questions answered `not_disclosed` | 4 of 4 |
 | Retrieval p95 / end-to-end p95 (CPU laptop) | 2.5 s / 3.3 s |
+| Ingest embedding, 2693 chunks: CPU / RTX 4050 | 234 s / 17 s |
 
 Limits:
 - The test split was used again after a design choice, so test numbers are not held out.
 - The judge and the generator are the same model family.
-- The GitHub workflows have not run yet.
+- CI (lint, types, tests, offline Tier A gate) is green on GitHub. The nightly live Tier B workflow needs the DeepSeek key as a repository secret, so it has only been run locally.
 
 ## Quick start
 Needs Docker Desktop (Compose v2), Python 3.12 and `uv`.
@@ -69,6 +70,8 @@ docs/          runbook, reports (M1 to M4, final report), specs in .kiro/specs
 ```
 
 ## More
+- Benchmarks with run IDs: `docs/benchmarks.md`
 - Operating it: `docs/runbook.md`
 - What was measured and what is still open: `docs/reports/final_report.md`
 - Requirements, design and tasks: `.kiro/specs/filinglens/`
+

@@ -1,17 +1,28 @@
-# FilingLens final report (2026-12-25)
+# FilingLens final report (2026-12-25, updated 2026-12-26)
 
 SEC 10-K diligence RAG: Celery ingest into Postgres/pgvector, hybrid retrieval with a cross-encoder rerank, DeepSeek generation through Portkey, citations verified in code, FastAPI and a LangChain tool, MLflow tracking and registry, and an offline CI gate. Six filings: AAPL, JNJ, XOM, JPM, and Weyco (WEYS) for two years.
 
 ## Read this first: what the numbers do not show
 1. **The M2 test split is not clean.** The test split was run once with the frozen config (run `8e216c53d5e04a6e9f26f64cf632d5f7`). The owner then switched the lexical leg to OR matching, and the test split was run a second time (`--force`, run `39394f5f817248a298377c7399808524`). The switch was argued from dev, and on dev OR was slightly worse. Still, the owner saw the first test result before choosing, and every later test number uses that choice. So test Recall@10 0.778 and MRR 0.634 are **tuned on test**. They are not a held-out estimate. The R50 test floors derive from them. A fresh, untouched question set is needed for a clean number.
 2. **Judge bias is not removed.** `deepseek-chat` (generator) and `deepseek-reasoner` (judge) both return the model name `deepseek-flash`. The judge grades its own family's output. Calibration was 41 of 42 (0.976) against labels the owner approved without reading the 14 real pairs in full, and with no hard negatives (a right number for the wrong period or entity). Groundedness is gated, but the evidence for it is weak.
-3. **Docker and CI checks that were not run.**
-   - The GitHub workflows (`ci.yml`, `tier-b.yml`) were written but never run, because nothing was pushed for CI from the build machine. The baseline and cassettes were recorded on Windows with Python 3.12. CI now pins 3.12 on Ubuntu, but CPU float differences in the reranker could still reorder chunks, change prompts and cause cassette misses on first run. This is untested.
-   - The clean-clone test passed at commit `c37f234`. The commits after the review were not clean-clone tested.
-   - The registry flow ran against the live stack before the review fixes. The new `tag-eval` binding and smoke quality check were not re-run against the live registry.
-   - The Tier B run (N=3) ran locally before the review fixes, not in the nightly workflow.
-   - The running API container predates the review fixes. A rebuild was started but not checked. The new API code is covered by unit tests only.
-
+3. **Docker and CI checks.** Status on 2026-12-26, all on current `main`:
+   - **GitHub CI:** green in [run 51829778392](https://github.com/SahilSatyam/FilingLens/actions/runs/51829778392), commit `762f03e`. Both jobs passed: `checks` (ruff, mypy, pytest) and `tier-a`. The `tier-a` gate exited 0 with 0 cassette misses and 0 network calls on Ubuntu with Python 3.12. Two fixes were needed:
+     - MLflow 3 rejects the `./mlruns` file store, so CI now uses `sqlite:///mlflow.db`.
+     - The dataset hash differed between Windows (CRLF) and Linux checkouts, so it now normalizes line endings. The baseline was regenerated from run `6eb14833dd9443df92a44a5b29fa8757`; the metrics are unchanged.
+   - **Before pushing:** the Tier A steps ran in a Linux container (the `filinglens-app` image, SQLite tracking). Gate 0, 0 cassette misses.
+   - **The nightly Tier B workflow has not run on GitHub.** It needs `DEEPSEEK_API_KEY` as a repository secret. Tier B was run locally (below).
+   - **Clean clone** (fresh `git clone` of GitHub `main`, separate compose project):
+     - Images built at `e8c199e`, eval code at `09026fd`. The only difference is the dataset-hash fix, which the containers do not use.
+     - 6 services healthy. `ingest --all` from SEC took 513 s: 6 filings, 136 sections, 2693 chunks, 2693 vectors, all `indexed`.
+     - Chunk-hash md5 `0cd1bf3f4884c87d8eb16f4e4d8c0bd8`, equal to M1. `pytest` passed, 142 tests.
+   - **Registry flow, after the review fixes:**
+     - Version 4 was registered from the frozen config.
+     - `tag-eval --version 2` with run `6eb14833…` was refused ("evaluated r-2846213fd1, not version 2's config").
+     - Version 4 was tagged `passed`, went to staging, and passed smoke (8 chunks for 3 queries; dev hit@10 7 of 9, which is at least 0.60). Then it went to production.
+     - `rollback` moved production to version 1 (`/readyz`: `ok v1`). Re-promoting moved it back to version 4 (`ok v4`).
+   - **API container**, rebuilt at `762f03e`:
+     - `/readyz` returned 200 in 0.25 s: postgres, redis, portkey and pipeline ok, `retriever: ok v4`.
+     - A real query ("What did Apple declare as dividends per share in fiscal 2026?") came back `answered` in 5.24 s with 1 verified claim citing chunk 113. Trace `e9ed2c124fde40808f17325d23381f84`.
 ## Metrics (all from real runs, MLflow run IDs)
 ### Retrieval (M2, `filinglens-retrieval`)
 | Run | Split | Config | Recall@5 | Recall@10 | MRR | Run ID |
@@ -31,7 +42,7 @@ Dev live run `dfe4b7171907406f9bb29581d0674c53`: answered 8 of 9, groundedness 1
 Judge calibration: 41 of 42 agreement (0.976), Cohen's kappa 0.964, against owner-approved rule labels. The owner's level is 0.90.
 
 ### Full Tier A baseline (M4, `filinglens-tier-a`)
-Run `8f3ba4d0217c493fa03cbdd35a0fc3e3`, all 40 questions, replay, exact search:
+Run `6eb14833dd9443df92a44a5b29fa8757` (commit `09026fd`; same metrics as the earlier `8f3ba4d0217c493fa03cbdd35a0fc3e3`), all 40 questions, replay, exact search:
 
 | Metric | Value |
 |---|---|
@@ -44,12 +55,15 @@ Run `8f3ba4d0217c493fa03cbdd35a0fc3e3`, all 40 questions, replay, exact search:
 | Abstention | 1.00 (4 of 4) |
 | Hard gates | 0 (schema, citation ID, verbatim quote, network, unanswerable figure, cassette miss, 6 verifier canaries) |
 
-Tier B, N=3, live, summary `9ace9af18432499ebddf20898a1bdb95` (before the review fixes): groundedness 0.968 ± 0.0002, citation precision 0.710 ± 0.003, retrieval identical across repeats.
+Tier B, N=3, live, on current main: summary `dde6fba4a9a74e8db0e16e2803e8dce8`, repeats `88a556526c364655b15d1fe751a656e3`, `2a0c24ff903f4b3484be0c121dc92b22`, `3e48ac7bb46d444ca85692c7bc275d76`. Groundedness mean 0.957 (std 0.007, min 0.952, max 0.967); citation precision 0.723 (std 0); answered rate 0.889; Recall@10 0.764 and MRR 0.605 (std 0); abstention 1.00. Hard gates all 0. Gate against the baseline: pass (largest drop 0.016, citation precision). The earlier Tier B run, `9ace9af18432499ebddf20898a1bdb95`, used the old verifier.
 
-Gate checks: no-op run `e19bf30107484231b2ee833fa4a03ebf` passed. Broken RRF weights, run `6d7ede8f5d8242d6b48d08d77cecc807`, failed (exit 2). One cassette removed, run `744f82a9934b46c1a02f47cbd7db19ae`, failed (exit 2). Clean clone, run `b5583a1edbf743d3a46ac549b9772fc5`, passed.
+### Ingest embedding, CPU vs GPU (`filinglens-benchmarks`)
+All 2693 chunks, bge-small, batch 8. CPU (torch 2.16.0+cpu): 233.7 s (run `70d3c3f8e76043e9a839be7f03f01b90`). RTX 4050 (torch 2.14.1+cu130, `EMBED_DEVICE=cuda`): 17.1 s (run `da8391cb438743348d0401da35df8882`), 13.7 times faster. Cosine to the stored CPU vectors is 1.000000 at minimum (6 decimals). Owner decision: the GPU is used for ingest embedding only. Rerank, query embedding, cassettes and CI stay on CPU (R66). The full table is in `docs/benchmarks.md`.
+
+Gate checks: no-op run `e19bf30107484231b2ee833fa4a03ebf` passed. Broken RRF weights, run `6d7ede8f5d8242d6b48d08d77cecc807`, failed (exit 2). One cassette removed, run `744f82a9934b46c1a02f47cbd7db19ae`, failed (exit 2). Clean clone at `c37f234`, Tier A run `b5583a1edbf743d3a46ac549b9772fc5`, passed. The clean clone on current main is described in section 3 above. That run was ingest and pytest; the Tier A baseline run `6eb14833…` ran on the main stack.
 
 ### Cost
-Owner's price table of 2026-12-25 at Peak rates (upper bound): about 0.29 USD of DeepSeek calls in total across M3 and M4 (main DB 0.0427 USD, fixture DB 0.2467 USD).
+Owner's price table of 2026-12-25 at Peak rates (upper bound), from `llm_calls` on 2026-12-26: about 0.60 USD in total (main DB 0.0447 USD over 88 calls; fixture DB 0.5600 USD over 1749 calls, most of them cassette hits that cost 0). Most of the spend is the two Tier B runs.
 
 ## Independent review
 A fresh agent reviewed the repo read-only. It found 2 critical, 7 high, 8 medium and 7 low issues.
@@ -77,22 +91,24 @@ A fresh agent reviewed the repo read-only. It found 2 critical, 7 high, 8 medium
 - **H3:** Tier A never exercises the HNSW path or `ef_search`. A nightly HNSW-vs-exact recall check would cover it.
 - **H6:** R33's relevance floor is not implemented. Abstention depends on the model, and was 4 of 4 on 4 questions.
 - **H7:** the judge has no hard negatives. The false-supported rate is unknown.
-- **M5:** the generation floors are baseline minus 0.10, which the owner has not confirmed.
 - **R36 gap:** per-call MLflow logging is not done. Calls are logged to `llm_calls` only.
 - **R35 gap:** no seed is sent to DeepSeek.
 - **Cassette pruning (L1):** 133 cassettes, 88 KB. Some are stale.
 - **One-off scripts (L5):** the M1 to M3 check scripts are still in `scripts/`.
 - **Pins (L7):** the dependency versions are newer than the reviewer could check offline.
 
-## GPU (RTX 4050) option, not taken
-Moving the embedder and the reranker to CUDA would cut the rerank stage from about 1.8 s to tens of milliseconds, and ingest embedding from minutes to under a minute. The cost:
-- R66 (CPU only) changes.
-- The image needs CUDA torch, several GB larger, plus Docker GPU passthrough through WSL2.
-- GPU float results differ from CPU. Reranker order would change, so every cassette and the baseline must be re-recorded.
-- CI runners have no GPU, so Tier A would still run on CPU and compare against a CPU baseline.
+## Owner decisions (2026-12-26)
+- **Generation floors:** baseline minus 0.10, confirmed (finding M5 closed).
+- **GPU:** used for ingest embedding only (`EMBED_DEVICE=cuda` in a CUDA venv). It measured 13.7 times faster, with the same vectors to 6 decimals. Rerank, query embedding, cassettes and CI stay on CPU (R66).
+- **Key:** the owner rotates the DeepSeek key.
 
-A cheap middle path: run ingest embedding on the GPU outside compose, and keep serving and CI on CPU.
-
+## Hardware note
+- Rerank on CPU is about 97% of retrieval time.
+- RAM is the second limit: 15.2 GB on the host, 3.8 GB for Docker. Containers were killed under pressure (exit 137).
+- DeepSeek latency is bound by the network and the API.
+- With your OK to change R66 for rerank, the GPU you already have is the biggest gain. It needs new cassettes and a new baseline. The best hardware buy is 32 GB of RAM.
 ## Architecture in one paragraph
-Six containers: postgres (pgvector), redis, worker, api, mlflow, portkey. Ingest: Celery tasks download (5 rps, cached), split Items, chunk tables and prose, embed with bge-small, and build a partial HNSW index. Query: embed, then one SQL for dense + OR-lexical + RRF, then MiniLM rerank of 30, then DeepSeek in JSON mode through Portkey, then the verifier (chunk ID, verbatim quote, ticker and year, figures in the quote). Answers are `answered`, `not_disclosed` or `refused`. Lifecycle: the retriever config is versioned in the MLflow registry with staging and production aliases. The API reads production every 60 s without blocking. Tier A replays cassettes offline on the frozen corpus and gates PRs; Tier B runs live nightly.
+Six containers: postgres (pgvector), redis, worker, api, mlflow, portkey. Ingest: Celery tasks download (5 rps, cached), split Items, chunk tables and prose, embed with bge-small, and build a partial HNSW index. Query: embed, then one SQL for dense + OR-lexical + RRF, then MiniLM rerank of 30, then DeepSeek in JSON mode through Portkey, then the verifier (chunk ID, verbatim quote, ticker and year, figures in the quote). Answers are `answered`, `not_disclosed` or `refused`. Lifecycle: the retriever config is versioned in the MLflow registry with staging and production aliases. The API reads production every 60 s without blocking. Tier A replays cassettes offline on the frozen corpus and gates PRs (green on GitHub). Tier B is the live check: the nightly workflow exists but needs the key as a repository secret; it has been run locally.
+
+
 

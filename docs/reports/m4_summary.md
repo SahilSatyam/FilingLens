@@ -16,7 +16,7 @@ Host: Windows 11 laptop, CPU only, Docker Desktop. All runs are in MLflow (`http
 | T4.9 | Secret scan in pre-commit and CI | `scripts/secret_scan.py`, `.pre-commit-config.yaml` |
 
 ## Baseline (Tier A, replay, exact search)
-Run `8f3ba4d0217c493fa03cbdd35a0fc3e3`, 40 approved questions (36 answerable, 4 unanswerable), git `2abd9bb`.
+Current baseline: run `6eb14833dd9443df92a44a5b29fa8757` (same metrics, line-ending-safe dataset hash). Earlier: run `8f3ba4d0217c493fa03cbdd35a0fc3e3`, 40 approved questions (36 answerable, 4 unanswerable), git `2abd9bb`.
 
 | Metric | Value | Count |
 |---|---|---|
@@ -30,7 +30,7 @@ Run `8f3ba4d0217c493fa03cbdd35a0fc3e3`, 40 approved questions (36 answerable, 4 
 | Abstention on unanswerable | 1.00 | 4 of 4, no figures |
 | Hard gates | all 0 | including 6 verifier canaries |
 
-Floors: owner's R50 test floors (Recall@10 0.60, MRR 0.53); every other gated metric is baseline minus 0.10. The generation floors are an assumption until the owner confirms them.
+Floors: owner's R50 test floors (Recall@10 0.60, MRR 0.53); every other gated metric is baseline minus 0.10. The owner confirmed the generation floors on 2026-12-26.
 
 The first baseline (run `8bdac1da4e534328a7d1918f4bf2c42a`) was replaced after the review: the verifier now drops 2 claims whose figures are not in their quotes (62 to 60 claims).
 
@@ -46,3 +46,4 @@ The first baseline (run `8bdac1da4e534328a7d1918f4bf2c42a`) was replaced after t
 
 ## Spend
 `llm_calls` cost at the owner's Peak rates (upper bound): main database 0.0427 USD (M3 work); fixture database 0.2467 USD (Tier A record, Tier B 3 repeats, and the other eval runs). Cassette hits cost 0. 3 rows are errors, with no cost.
+
