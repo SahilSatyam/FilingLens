@@ -1,77 +1,268 @@
 # FilingLens
 
-Question answering over SEC 10-K filings for due diligence. Every claim in an answer cites a verbatim quote from a filing, and code checks each quote before the answer is returned. If the filings do not answer the question, the answer is `not_disclosed`.
+> Question answering over SEC 10-K filings for due diligence, with citations that are checked in code.
 
-Corpus: six 10-K filings (Apple, Johnson & Johnson, Exxon Mobil, JPMorgan Chase, and Weyco Group for two years).
+Every claim in an answer cites a verbatim quote from a filing. A verifier checks each quote before the answer leaves the API. If the filings do not answer the question, the result is `not_disclosed`. The system does not guess.
 
-## How it works
-```
-EDGAR -> Celery worker -> Postgres + pgvector        (ingest: download, split Items, chunk, embed)
-question -> FastAPI -> embed -> hybrid SQL (dense + lexical + RRF) -> MiniLM rerank
-         -> DeepSeek via Portkey (JSON) -> verifier -> answer with citations
-MLflow: eval runs, retriever config versions (staging / production), prompts
-CI: Tier A replays recorded LLM answers offline on a frozen corpus and gates every PR
-```
-Six containers, started with one command: postgres, redis, worker, api, mlflow, portkey.
-
-The verifier keeps a claim only if all of these hold:
-- the cited chunk was retrieved;
-- the quote is in that chunk word for word;
-- the ticker and year match;
-- every figure in the claim appears in the quote.
-
-## Results (real runs, details and run IDs in `docs/reports/final_report.md`)
-| Metric (Tier A baseline, 40 questions) | Value |
+| | |
 |---|---|
-| Retrieval Recall@10 / MRR | 0.764 / 0.605 |
-| Answered (answerable questions) | 32 of 36 |
-| Groundedness (LLM judge) | 58 of 60 claims |
-| Unanswerable questions answered `not_disclosed` | 4 of 4 |
-| Retrieval p95 / end-to-end p95 (CPU laptop) | 2.5 s / 3.3 s |
-| Ingest embedding, 2693 chunks: CPU / RTX 4050 | 234 s / 17 s |
+| **Corpus** | 6 filings: Apple, Johnson & Johnson, Exxon Mobil, JPMorgan Chase, Weyco Group (2 years) |
+| **Chunks** | 2693 |
+| **Model** | DeepSeek (`deepseek-chat`), through a Portkey gateway |
+| **Runs on** | Docker Compose, 6 services, CPU only |
 
-Limits:
-- The test split was used again after a design choice, so test numbers are not held out.
-- The judge and the generator are the same model family.
-- CI (lint, types, tests, offline Tier A gate) is green on GitHub. The nightly live Tier B workflow needs the DeepSeek key as a repository secret, so it has only been run locally.
+---
+
+## Contents
+
+1. [Quick start](#quick-start)
+2. [How it works](#how-it-works)
+3. [The verifier](#the-verifier)
+4. [Tech stack](#tech-stack)
+5. [API](#api)
+6. [Evaluation](#evaluation)
+7. [Results](#results)
+8. [Development](#development)
+9. [Project layout](#project-layout)
+10. [Known limits](#known-limits)
+11. [Documentation](#documentation)
+
+---
 
 ## Quick start
-Needs Docker Desktop (Compose v2), Python 3.12 and `uv`.
+
+**You need:** Docker Desktop (Compose v2), a DeepSeek API key, and an SEC user agent (`Your Name you@example.com`).
+
+```bash
+git clone https://github.com/SahilSatyam/FilingLens.git
+cd FilingLens
+cp .env.example .env          # fill SEC_USER_AGENT, POSTGRES_PASSWORD, DEEPSEEK_API_KEY
+mkdir -p data/raw
+
+docker compose up -d --build                                   # start the 6 services
+docker compose exec worker python -m filinglens.cli ingest --all   # load the filings, once
+curl -s localhost:8000/readyz                                  # check it is ready
 ```
-# .env (git-ignored): SEC_USER_AGENT, POSTGRES_PASSWORD, DEEPSEEK_API_KEY, LOG_LEVEL=INFO
-mkdir data/raw
-docker compose up -d --build
-docker compose exec worker python -m filinglens.cli ingest --all
-curl -s localhost:8000/readyz
+
+Ask a question:
+
+```bash
 curl -s localhost:8000/v1/diligence/query -H "content-type: application/json" \
   -d '{"question": "How many full-time equivalent employees did Weyco Group have?", "tickers": ["WEYS"]}'
 ```
-Development:
+
+| Page | URL |
+|---|---|
+| API docs (try requests here) | http://localhost:8000/docs |
+| MLflow | http://localhost:5000 |
+
+Stop with `docker compose down`. Your data stays in the Docker volumes.
+
+**Full setup guide**, including GPU ingest and troubleshooting: [`STARTUP.md`](STARTUP.md).
+
+---
+
+## How it works
+
 ```
-uv venv .venv --python 3.12
-uv pip install --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
-ruff check . && ruff format --check . && mypy && pytest -q
-python -m filinglens.eval run --tier A      # offline gate on the frozen fixture (runbook section 4)
+ INGEST
+ SEC EDGAR ──► Celery worker ──► Postgres + pgvector
+               download, split Items, chunk, embed (bge-small)
+
+ QUERY
+ question ──► FastAPI ──► embed ──► hybrid SQL search ──► MiniLM rerank
+                                    (dense + lexical, RRF)
+          ──► DeepSeek via Portkey (JSON) ──► verifier ──► answer with citations
+
+ TRACKING
+ MLflow: eval runs, retriever config versions (staging / production), prompts
 ```
 
-## Layout
+| Service | Job | Port |
+|---|---|---|
+| `postgres` | filings, chunks, vectors, eval runs | 5432 |
+| `redis` | Celery queue | 6379 |
+| `worker` | ingest pipeline | – |
+| `api` | query endpoint | 8000 |
+| `mlflow` | tracking and registry | 5000 |
+| `portkey` | LLM gateway: retries, timeout | 8787 |
+
+All ports bind to `127.0.0.1`.
+
+---
+
+## The verifier
+
+A claim is kept only when **all four** checks pass:
+
+| # | Check |
+|---|---|
+| 1 | The cited chunk was retrieved for this question. |
+| 2 | The quote appears in that chunk word for word. |
+| 3 | The ticker and the filing year match. |
+| 4 | Every figure in the claim appears in the quote. |
+
+Failed claims are dropped. If no claim survives, the answer becomes `not_disclosed`. Six canary cases test the verifier on every offline eval run, so a weakened verifier fails CI.
+
+---
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Language | Python 3.12 |
+| API | FastAPI, Uvicorn, Pydantic 2 |
+| Pipeline | LangGraph, langchain-core |
+| Storage | PostgreSQL 16, pgvector 0.8, SQLAlchemy 2, Alembic, psycopg 3 |
+| Queue | Celery, Redis 7.4 |
+| Ingest | edgartools (SEC EDGAR), lxml |
+| Embeddings | `BAAI/bge-small-en-v1.5` (sentence-transformers, torch) |
+| Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` |
+| LLM | DeepSeek via the OpenAI SDK, Portkey gateway 1.15.2 |
+| Tracking | MLflow 3.19 |
+| CLI | Typer |
+| Quality | ruff, mypy (strict), pytest |
+| CI | GitHub Actions |
+
+---
+
+## API
+
+`POST /v1/diligence/query`
+
+```json
+{
+  "question": "How many full-time equivalent employees did Weyco Group have?",
+  "tickers": ["WEYS"],
+  "top_k": 8
+}
+```
+
+`filing_years` and `items` are optional filters. Leave them out unless you want to filter.
+
+| Response field | Meaning |
+|---|---|
+| `status` | `answered`, `not_disclosed`, or `refused` |
+| `summary` | short answer |
+| `claims` | each claim with its chunk ID and verbatim quote |
+| `retrieved_chunk_ids` | chunks the retriever returned |
+| `latency_ms` | time per stage: embed, sql, rerank, llm, verify |
+| `reason` | why it was not answered, if so |
+| `trace_id` | ID for logs and MLflow |
+
+Other endpoints: `GET /healthz`, `GET /readyz`.
+
+---
+
+## Evaluation
+
+40 golden questions: 36 answerable, 4 unanswerable, split into dev and test.
+
+| Tier | When | Model calls | Purpose |
+|---|---|---|---|
+| **A** | every PR | replayed from recorded cassettes, no network | gates merges |
+| **B** | 1st and 15th of each month, 06:00 IST, or manual | live DeepSeek, 3 repeats | catches model drift |
+
+Each run is checked against `metrics.baseline.json`. A run fails when a metric drops more than 0.02 below the baseline, or falls under its floor. Hard gates fail it at once: invalid schema, a cited chunk that was not retrieved, a quote that is not verbatim, or a cassette miss.
+
+```bash
+python -m filinglens.eval fixture-load
+python -m filinglens.eval run --tier A --name my-run              # offline, about 5 min on CPU
+python -m filinglens.eval run --tier B --repeats 3 --name live    # live, costs tokens
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | pass |
+| 1 | regression or floor failure |
+| 2 | hard-gate failure |
+| 3 | unusable baseline |
+
+---
+
+## Results
+
+Real runs. Run IDs are in [`docs/reports/final_report.md`](docs/reports/final_report.md).
+
+| Metric (Tier A baseline, 40 questions) | Value |
+|---|---|
+| Recall@10 / MRR | 0.764 / 0.605 |
+| Answered (answerable questions) | 32 of 36 |
+| Groundedness (LLM judge) | 58 of 60 claims |
+| Unanswerable → `not_disclosed` | 4 of 4 |
+| Retrieval p95 / end-to-end p95 (CPU laptop) | 2.5 s / 3.3 s |
+| Ingest embedding, 2693 chunks: CPU / RTX 4050 | 234 s / 17 s |
+
+Latest live Tier B run (3 repeats, gate passed):
+
+| Metric | Run | Baseline |
+|---|---|---|
+| Groundedness | 0.962 | 0.967 |
+| Citation precision | 0.737 | 0.739 |
+| Answered rate | 0.889 | 0.889 |
+| Abstention rate | 1.000 | 1.000 |
+
+---
+
+## Development
+
+```bash
+uv venv .venv --python 3.12
+uv pip install --index-strategy unsafe-best-match \
+  --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
+
+ruff check . && ruff format --check . && mypy && pytest -q
+```
+
+GPU ingest, for ingest embedding only:
+
+```bash
+uv venv .venv-gpu --python 3.12
+uv pip install --python .venv-gpu --torch-backend cu130 -e .
+EMBED_DEVICE=cuda .venv-gpu/bin/python -m filinglens.cli ingest --all --eager
+```
+
+The GPU path needs `DATABASE_URL`, `SEC_USER_AGENT` and `DATA_DIR` set. See [`STARTUP.md`](STARTUP.md).
+
+---
+
+## Project layout
+
 ```
 src/filinglens/
-  ingest/      EDGAR client, Item parser, chunker, pipeline
-  retrieval/   hybrid SQL search, reranker, retriever service
-  agents/      LangGraph pipeline, LangChain tool query_10k_diligence
-  llmops/      Portkey client with cassettes, prompts, pricing, MLflow registry
-  eval/        golden set, metrics, judge, Tier A/B runner, gate, fixture, CLI
-  api.py       /healthz, /readyz, POST /v1/diligence/query
-  verify.py    citation verifier
-eval/          golden questions, frozen fixture, cassettes, retrieval config
-prompts/       answer and judge prompts
-docs/          runbook, reports (M1 to M4, final report), specs in .kiro/specs
+├── ingest/       EDGAR client, Item parser, chunker, pipeline
+├── retrieval/    hybrid SQL search, reranker, retriever service
+├── agents/       LangGraph pipeline, LangChain tool query_10k_diligence
+├── llmops/       Portkey client with cassettes, prompts, pricing, MLflow registry
+├── eval/         golden set, metrics, judge, Tier A/B runner, gate, fixture, CLI
+├── api.py        /healthz, /readyz, POST /v1/diligence/query
+├── cli.py        migrate, ingest, report
+└── verify.py     citation verifier
+eval/             golden questions, frozen fixture, cassettes, retrieval config
+prompts/          answer and judge prompts
+config/           Portkey config, model prices
+docker/           MLflow image, Postgres init
+docs/             runbook, benchmarks, reports
+.github/workflows ci.yml (PR gate), tier-b.yml (live drift check)
 ```
 
-## More
-- Benchmarks with run IDs: `docs/benchmarks.md`
-- Operating it: `docs/runbook.md`
-- What was measured and what is still open: `docs/reports/final_report.md`
-- Requirements, design and tasks: `.kiro/specs/filinglens/`
+---
 
+## Known limits
+
+- The test split was reused after a design choice, so test numbers are not fully held out.
+- The judge and the generator come from the same model family.
+- The sample is small. One retrieval miss moves Recall@10 by about 0.028, which already fails the 0.02 tolerance.
+- Rerank and query embedding run on CPU, about 3 to 4 s per query on a laptop.
+
+---
+
+## Documentation
+
+| Doc | What it covers |
+|---|---|
+| [`STARTUP.md`](STARTUP.md) | setup from a clean clone, GPU ingest, troubleshooting |
+| [`docs/runbook.md`](docs/runbook.md) | operating, triage, registry, baseline rules |
+| [`docs/benchmarks.md`](docs/benchmarks.md) | measured numbers with run IDs |
+| [`docs/reports/final_report.md`](docs/reports/final_report.md) | results and open items |
+| [`.kiro/specs/filinglens/`](.kiro/specs/filinglens/) | requirements, design, tasks |
