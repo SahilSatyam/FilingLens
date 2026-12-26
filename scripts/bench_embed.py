@@ -43,7 +43,7 @@ def main() -> None:
         torch.cuda.synchronize()
     run_s = time.perf_counter() - t0
     cos = np.sum(vecs * stored, axis=1)  # both normalized
-    print(json.dumps({
+    out = {
         "device": s.embed_device,
         "gpu": torch.cuda.get_device_name(0) if s.embed_device == "cuda" else platform.processor(),
         "torch": torch.__version__,
@@ -54,7 +54,16 @@ def main() -> None:
         "chunks_per_s": round(len(texts) / run_s, 1),
         "cosine_to_stored_min": round(float(cos.min()), 6),
         "cosine_to_stored_mean": round(float(cos.mean()), 6),
-    }))  # fmt: skip
+    }  # fmt: skip
+    import mlflow
+
+    mlflow.set_tracking_uri(s.mlflow_tracking_uri)
+    mlflow.set_experiment("filinglens-benchmarks")
+    with mlflow.start_run(run_name=f"ingest-embed-{s.embed_device}") as run:
+        mlflow.log_params({k: out[k] for k in ("device", "gpu", "torch", "batch", "chunks")})
+        mlflow.log_metrics({k: float(v) for k, v in out.items() if isinstance(v, float)})
+        out["run_id"] = run.info.run_id
+    print(json.dumps(out))
 
 
 if __name__ == "__main__":
