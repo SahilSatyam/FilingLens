@@ -1,0 +1,196 @@
+# FilingLens: startup guide
+
+How to run FilingLens after cloning it. For day-to-day operation see `docs/runbook.md`.
+
+## What it is
+
+Question answering over SEC 10-K filings. Each claim in an answer cites a verbatim quote. Code checks every quote before the answer is returned. If the filings do not answer, the result is `not_disclosed`.
+
+## Tech stack
+
+| Area | Tool | Version / note |
+|---|---|---|
+| Language | Python | 3.12 (`>=3.11` allowed) |
+| API | FastAPI + Uvicorn | `/healthz`, `/readyz`, `POST /v1/diligence/query` |
+| Agent pipeline | LangGraph, langchain-core | query graph and tool `query_10k_diligence` |
+| Database | PostgreSQL 16 + pgvector 0.8 | image `pgvector/pgvector:0.8.0-pg16` |
+| Migrations | Alembic + SQLAlchemy 2 + psycopg 3 | |
+| Queue | Celery + Redis 7.4 | ingest worker, concurrency 2 |
+| Ingest | edgartools | downloads 10-Ks from SEC EDGAR |
+| Embeddings | `BAAI/bge-small-en-v1.5` (sentence-transformers, torch) | CPU by default |
+| Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` | CPU |
+| Retrieval | dense + lexical + RRF fusion in SQL | then rerank |
+| LLM | DeepSeek (`deepseek-chat`, judge `deepseek-reasoner`) | through the OpenAI SDK |
+| LLM gateway | Portkey gateway 1.15.2 | retries and timeout in `config/portkey.json` |
+| Tracking | MLflow 3.19 | eval runs, retriever config versions, prompts |
+| CLI | Typer | `filinglens.cli`, `filinglens.eval` |
+| Quality | ruff, mypy (strict), pytest | |
+| CI | GitHub Actions | `ci.yml` (PR gate, Tier A offline), `tier-b.yml` (live, 1st and 15th) |
+| Packaging | Docker Compose v2 | six services |
+
+## Architecture
+
+```
+EDGAR -> Celery worker -> Postgres + pgvector   (download, split Items, chunk, embed)
+
+question -> FastAPI -> embed -> hybrid SQL -> MiniLM rerank
+         -> DeepSeek via Portkey (JSON) -> verifier -> answer with citations
+```
+
+Compose services: `postgres`, `redis`, `worker`, `api`, `mlflow`, `portkey`.
+
+## Requirements
+
+- Docker Desktop (or Docker Engine) with Compose v2.
+- About 4 GB of RAM for Docker. The first image build takes several minutes and downloads torch and two models.
+- A DeepSeek API key (needed for live answers, not for retrieval).
+- An email-style user agent for SEC EDGAR, such as `Your Name you@example.com`. SEC requires it.
+- For development outside Docker: Python 3.12 and [`uv`](https://docs.astral.sh/uv/).
+
+Free ports on the host: `5432` (Postgres), `6379` (Redis), `8000` (API), `5000` (MLflow), `8787` (Portkey). All bind to `127.0.0.1`.
+
+## 1. Clone and configure
+
+```
+git clone https://github.com/SahilSatyam/FilingLens.git
+cd FilingLens
+cp .env.example .env      # PowerShell: Copy-Item .env.example .env
+mkdir data/raw            # PowerShell: New-Item -ItemType Directory data/raw
+```
+
+Edit `.env`. These four are required:
+
+```
+SEC_USER_AGENT=Your Name you@example.com
+POSTGRES_PASSWORD=choose-a-password
+DEEPSEEK_API_KEY=sk-...
+LOG_LEVEL=INFO
+```
+
+The other keys in `.env.example` have defaults in `docker-compose.yml`. Leave them empty. `.env` is git-ignored. Never commit it.
+
+## 2. Start the stack
+
+```
+docker compose up -d --build
+docker compose ps
+```
+
+Wait until the services are healthy. The worker runs `alembic upgrade head` on start, which creates the tables.
+
+## 3. Load the filings
+
+Six 10-Ks: Apple, Johnson & Johnson, Exxon Mobil, JPMorgan Chase, and Weyco Group for two years.
+
+```
+docker compose exec worker python -m filinglens.cli ingest --all
+```
+
+This downloads from EDGAR, splits Items, chunks and embeds (2693 chunks). It is resumable. Run it again if it stops. Rerun with `--force` to rebuild.
+
+If a filing sticks in `pending`, see section 3 of `docs/runbook.md`.
+
+### Optional: ingest on an NVIDIA GPU
+
+The Docker image has CPU torch, so the worker embeds on CPU (about 234 s for all 2693 chunks). On an RTX 4050 the same step takes about 17 s, and the vectors match to 6 decimals. The GPU is for ingest embedding only. Query embedding, rerank and CI stay on CPU.
+
+The GPU run goes outside Docker, in a venv with CUDA torch. It needs an NVIDIA driver and Python 3.12. Postgres must be up and migrated (steps 1 and 2 do this):
+
+```
+docker compose up -d postgres redis
+uv venv .venv-gpu --python 3.12
+echo "torch==2.14.1+cu130" > gpu-override.txt
+uv pip install --python .venv-gpu --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cu130 --override gpu-override.txt -e .
+.venv-gpu/bin/python -c "import torch; print(torch.cuda.is_available())"     # must print True
+```
+
+On Windows, use `.venv-gpu\Scripts\python.exe` in place of `.venv-gpu/bin/python`. Then ingest in the same process, with no worker (`--eager`):
+
+```
+# PowerShell
+$env:EMBED_DEVICE="cuda"
+$env:DATABASE_URL="postgresql://filinglens:<POSTGRES_PASSWORD>@127.0.0.1:5432/filinglens"
+$env:SEC_USER_AGENT="Your Name you@example.com"
+$env:DATA_DIR="./data"
+.\.venv-gpu\Scripts\python.exe -m filinglens.cli ingest --all --eager
+```
+
+On Linux or macOS, use `export` for the same four variables.
+
+If CUDA is missing, the code stops with `EMBED_DEVICE=cuda but no CUDA device is available`. It does not fall back to CPU. `pyproject.toml` pins `torch==2.16.0`, and the CUDA index has no such build. The override file replaces that pin in this venv only, with `torch==2.14.1+cu130`. The resolver accepted this line in a dry run on this repo (134 packages). If your driver needs another CUDA build, change `cu130` in both places, and pick a torch version that exists on that index. Do not commit `gpu-override.txt`.
+
+## 4. Check and ask
+
+```
+curl -s localhost:8000/readyz
+curl -s localhost:8000/v1/diligence/query -H "content-type: application/json" \
+  -d '{"question": "How many full-time equivalent employees did Weyco Group have?", "tickers": ["WEYS"], "top_k": 8}'
+```
+
+PowerShell users: use `curl.exe`, or `Invoke-RestMethod`.
+
+Interactive docs: http://localhost:8000/docs. Leave `filing_years` and `items` out of the request body unless you filter on purpose. The example values `0` and `"string"` match nothing.
+
+Response fields: `status` (`answered` or `not_disclosed`), `summary`, `claims` with quotes, `retrieved_chunk_ids`, `latency_ms`, `reason`, `trace_id`.
+
+MLflow UI: http://localhost:5000.
+
+## 5. Run the tests and the eval gate
+
+Dev setup, outside Docker:
+
+```
+uv venv .venv --python 3.12
+uv pip install --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
+ruff check . && ruff format --check . && mypy && pytest -q
+```
+
+Offline eval gate (Tier A). It replays recorded model answers on a frozen corpus and needs no API key. The database must be up and migrated:
+
+```
+export DATABASE_URL=postgresql://filinglens:<POSTGRES_PASSWORD>@127.0.0.1:5432/filinglens
+alembic upgrade head
+python -m filinglens.eval fixture-load
+python -m filinglens.eval run --tier A --name my-run
+```
+
+It takes 4 to 5 minutes on CPU. Exit codes: 0 pass, 1 metric regression or floor failure, 2 hard-gate failure, 3 unusable baseline.
+
+Live eval (Tier B) calls DeepSeek and costs tokens:
+
+```
+export PORTKEY_URL=http://127.0.0.1:8787
+python -m filinglens.eval run --tier B --repeats 3 --name my-live-run
+```
+
+Do not edit `metrics.baseline.json` unless the PR explains it. See section 6 of the runbook.
+
+## 6. Stop and clean up
+
+```
+docker compose stop          # keep data
+docker compose down          # remove containers, keep volumes
+docker compose down -v       # also delete the database and MLflow data
+```
+
+## CI secrets
+
+The live workflow `tier-b.yml` needs the repository secret `DEEPSEEK_API_KEY`.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `set POSTGRES_PASSWORD in .env` on `up` | Fill the required keys in `.env`. |
+| Port already in use (5000, 5432, 8000) | Stop the other program, or change the port mapping in `docker-compose.yml`. |
+| Every answer is `refused` (`llm_unavailable`) | Check `DEEPSEEK_API_KEY` and that the `portkey` container is healthy. |
+| `not_disclosed` for a question that should work | Run the ingest step. Check that `filing_years` and `items` are not set to placeholders. |
+| Slow queries (3 to 4 s) | The reranker runs on CPU. This is expected. |
+| Ingest embedding on GPU | See "Optional: ingest on an NVIDIA GPU" in step 3. Outside Docker only. |
+
+## More
+
+- `docs/runbook.md`: operation, triage, registry, baseline rules
+- `docs/benchmarks.md`: measured numbers with run IDs
+- `docs/reports/final_report.md`: results and open limits
+- `.kiro/specs/filinglens/`: requirements, design, tasks
