@@ -16,12 +16,12 @@ Every number below comes from a real run and its MLflow run ID or command output
 | Tier B citation precision, N=3 | mean 0.723, std 0 | same |
 | Tier B retrieval, N=3 | identical to Tier A (std 0) | same |
 | Retrieval latency p50 / p95 (test, 27 q) | 1.96 s / 2.50 s | `39394f5f817248a298377c7399808524` |
-| Rerank share of retrieval time | about 97% | same |
+| Rerank share of retrieval time (p50) | about 96% (1.87 s of 1.96 s) | same |
 | End-to-end latency p50 / p95 (dev, 10 q) | 2.77 s / 3.34 s | `dfe4b7171907406f9bb29581d0674c53` |
 | Ingest embedding, CPU (2693 chunks) | 233.7 s, 11.5 chunks/s | `70d3c3f8e76043e9a839be7f03f01b90` |
 | Ingest embedding, GPU RTX 4050 | 17.1 s, 157.4 chunks/s (13.7x) | `da8391cb438743348d0401da35df8882` |
 | GPU vs stored CPU vectors | cosine 1.000000 (min, 6 decimals) | same two runs |
-| Full ingest from SEC, clean clone, CPU | 513 s | command output, clean-clone test |
+| Full ingest from SEC, clean clone, CPU | 513 s (at `09026fd`); 488 s earlier at `c37f234` | command output, two clean-clone tests |
 | Tier A run time, CI (Ubuntu) | 6m09s job | [CI run 51829778392](https://github.com/SahilSatyam/FilingLens/actions/runs/51829778392) |
 
 ## Notes
@@ -30,3 +30,4 @@ Every number below comes from a real run and its MLflow run ID or command output
 - Latency is on CPU and moves with machine load. The rerank stage dominates; see the hardware note in `final_report.md`.
 - GPU numbers use `.venv-gpu` (torch 2.14.1+cu130, `EMBED_DEVICE=cuda`) and cover ingest embedding only. Rerank, query embedding, cassettes and CI stay on CPU (R66).
 - Reproduce embedding: `EMBED_DEVICE=cpu|cuda python scripts/bench_embed.py` with `DATABASE_URL` on an indexed corpus.
+

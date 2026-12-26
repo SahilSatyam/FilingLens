@@ -32,7 +32,7 @@ SEC 10-K diligence RAG: Celery ingest into Postgres/pgvector, hybrid retrieval w
 | dev, owner OR | dev (9) | OR | 0.611 | 0.722 | 0.518 | `fcec8c9eaa744dfdb9d21794fb946b07` |
 | test, second (tuned, see 1) | test (27) | OR | 0.759 | 0.778 | 0.634 | `39394f5f817248a298377c7399808524` |
 
-Retrieval latency, test split, CPU, warm: p50 1.96 s, p95 2.50 s; the rerank stage is 97% of it. R24 was revised by the owner to the measured value.
+Retrieval latency, test split, CPU, warm: p50 1.96 s, p95 2.50 s; rerank is about 96% of it (p50 rerank 1.87 s of 1.96 s total, run `39394f5f817248a298377c7399808524`). R24 was revised by the owner to the measured value.
 
 Lexical comparison on dev (9 questions, Recall@50): `ts_rank_cd` with AND 0.000 (zero rows for every question), with OR 0.722, BM25 (`pg_search` 0.28.4) 0.833. The owner chose OR. Reranker A/B: bge-reranker-base nDCG@10 0.527 against MiniLM 0.555; not adopted.
 
@@ -60,7 +60,7 @@ Tier B, N=3, live, on current main: summary `dde6fba4a9a74e8db0e16e2803e8dce8`, 
 ### Ingest embedding, CPU vs GPU (`filinglens-benchmarks`)
 All 2693 chunks, bge-small, batch 8. CPU (torch 2.16.0+cpu): 233.7 s (run `70d3c3f8e76043e9a839be7f03f01b90`). RTX 4050 (torch 2.14.1+cu130, `EMBED_DEVICE=cuda`): 17.1 s (run `da8391cb438743348d0401da35df8882`), 13.7 times faster. Cosine to the stored CPU vectors is 1.000000 at minimum (6 decimals). Owner decision: the GPU is used for ingest embedding only. Rerank, query embedding, cassettes and CI stay on CPU (R66). The full table is in `docs/benchmarks.md`.
 
-Gate checks: no-op run `e19bf30107484231b2ee833fa4a03ebf` passed. Broken RRF weights, run `6d7ede8f5d8242d6b48d08d77cecc807`, failed (exit 2). One cassette removed, run `744f82a9934b46c1a02f47cbd7db19ae`, failed (exit 2). Clean clone at `c37f234`, Tier A run `b5583a1edbf743d3a46ac549b9772fc5`, passed. The clean clone on current main is described in section 3 above. That run was ingest and pytest; the Tier A baseline run `6eb14833…` ran on the main stack.
+Gate checks: no-op run `e19bf30107484231b2ee833fa4a03ebf` passed. Broken RRF weights, run `6d7ede8f5d8242d6b48d08d77cecc807`, failed (exit 2). One cassette removed, run `744f82a9934b46c1a02f47cbd7db19ae`, failed (exit 2). Clean clone at `c37f234`: its Tier A run passed (gate 0, command output). That run's ID is not cited: it was logged to the clean project's own MLflow, which was deleted with the clean project. The clean clone on current main is described in section 3 above. That run was ingest and pytest; the Tier A baseline run `6eb14833…` ran on the main stack.
 
 ### Cost
 Owner's price table of 2026-12-25 at Peak rates (upper bound), from `llm_calls` on 2026-12-26: about 0.60 USD in total (main DB 0.0447 USD over 88 calls; fixture DB 0.5600 USD over 1749 calls, most of them cassette hits that cost 0). Most of the spend is the two Tier B runs.
@@ -103,12 +103,13 @@ A fresh agent reviewed the repo read-only. It found 2 critical, 7 high, 8 medium
 - **Key:** the owner rotates the DeepSeek key.
 
 ## Hardware note
-- Rerank on CPU is about 97% of retrieval time.
+- Rerank on CPU is about 96% of retrieval time (1.87 s of 1.96 s p50).
 - RAM is the second limit: 15.2 GB on the host, 3.8 GB for Docker. Containers were killed under pressure (exit 137).
 - DeepSeek latency is bound by the network and the API.
 - With your OK to change R66 for rerank, the GPU you already have is the biggest gain. It needs new cassettes and a new baseline. The best hardware buy is 32 GB of RAM.
 ## Architecture in one paragraph
 Six containers: postgres (pgvector), redis, worker, api, mlflow, portkey. Ingest: Celery tasks download (5 rps, cached), split Items, chunk tables and prose, embed with bge-small, and build a partial HNSW index. Query: embed, then one SQL for dense + OR-lexical + RRF, then MiniLM rerank of 30, then DeepSeek in JSON mode through Portkey, then the verifier (chunk ID, verbatim quote, ticker and year, figures in the quote). Answers are `answered`, `not_disclosed` or `refused`. Lifecycle: the retriever config is versioned in the MLflow registry with staging and production aliases. The API reads production every 60 s without blocking. Tier A replays cassettes offline on the frozen corpus and gates PRs (green on GitHub). Tier B is the live check: the nightly workflow exists but needs the key as a repository secret; it has been run locally.
+
 
 
 
