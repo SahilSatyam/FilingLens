@@ -150,7 +150,36 @@ Failed claims are dropped. If no claim survives, the answer becomes `not_disclos
 | `reason` | why it was not answered, if so |
 | `trace_id` | ID for logs and MLflow |
 
-Other endpoints: `GET /healthz`, `GET /readyz`.
+### Add the latest filings
+
+`POST /v1/filings/refresh` finds a company's newest 10-Ks on SEC EDGAR and queues them. The worker then downloads, splits Items, chunks, embeds and indexes each one. `ticker` is a dropdown in `/docs`.
+
+```json
+{ "ticker": "MSFT", "count": 2, "force": false }
+```
+
+| Field | Meaning |
+|---|---|
+| `ticker` | one of the companies in `GET /v1/companies` |
+| `count` | how many of the newest 10-Ks, 1 to 5 |
+| `force` | re-ingest even if already indexed |
+
+Each filing comes back as `queued` or `already_indexed`. Track progress with `GET /v1/filings/{accession}`. The status goes `pending` → `downloaded` → `chunked` → `embedded` → `indexed`. A new filing can be queried once it reaches `embedded`.
+
+To add a company to the dropdown, add it to `src/filinglens/companies.py`.
+
+New filings are not in the golden set or the Tier A fixture, so eval and CI results do not change.
+
+### All endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/v1/diligence/query` | ask a question |
+| `POST` | `/v1/filings/refresh` | fetch and ingest the latest 10-Ks |
+| `GET` | `/v1/filings` | list filings and status, optional `?ticker=` |
+| `GET` | `/v1/filings/{accession}` | one filing's status, chunk and vector counts |
+| `GET` | `/v1/companies` | companies in the dropdown |
+| `GET` | `/healthz`, `/readyz` | liveness, readiness |
 
 ---
 
@@ -236,6 +265,8 @@ src/filinglens/
 ├── llmops/       Portkey client with cassettes, prompts, pricing, MLflow registry
 ├── eval/         golden set, metrics, judge, Tier A/B runner, gate, fixture, CLI
 ├── api.py        /healthz, /readyz, POST /v1/diligence/query
+├── filings_api.py  refresh, filing status, companies
+├── companies.py  tickers and CIKs for the refresh dropdown
 ├── cli.py        migrate, ingest, report
 └── verify.py     citation verifier
 eval/             golden questions, frozen fixture, cassettes, retrieval config

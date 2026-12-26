@@ -13,7 +13,7 @@ import redis
 from celery import Celery, chain, signals
 
 from filinglens.config import CHUNKER_VERSION, get_settings
-from filinglens.corpus import by_accession
+from filinglens.corpus import CorpusFiling, by_accession
 from filinglens.db import connect, set_status
 from filinglens.embedding import get_embedder
 from filinglens.ingest.edgar import EdgarClient, Throttle, TransientEdgarError
@@ -79,6 +79,21 @@ def _client() -> EdgarClient:
     )
 
 
+def resolve_filing(accession: str) -> CorpusFiling:
+    """The fixed corpus first, then a filing registered by the refresh API (filings row)."""
+    try:
+        return by_accession(accession)
+    except KeyError:
+        pass
+    with connect(vector=False) as conn:
+        row = conn.execute(
+            "SELECT ticker, company, cik FROM filings WHERE accession = %s", [accession]
+        ).fetchone()
+    if row is None:
+        raise KeyError(f"accession not in corpus or filings table: {accession}")
+    return CorpusFiling(ticker=row[0], company=row[1], cik=row[2], accession=accession)
+
+
 def _dead_letter(accession: str, task: str, exc: Exception) -> None:
     with connect(vector=False) as conn:
         row = conn.execute("SELECT filing_id FROM filings WHERE accession=%s", [accession])
@@ -96,7 +111,7 @@ def _dead_letter(accession: str, task: str, exc: Exception) -> None:
 @app.task(name="ingest_filing", acks_late=True)
 def ingest_filing(accession: str, force: bool = False) -> str:
     """Create the filings row if missing, then chain the remaining tasks."""
-    cf = by_accession(accession)
+    cf = resolve_filing(accession)
     client = _client()
     meta = client.get_meta(cf.cik, accession)
     with connect() as conn:
@@ -115,7 +130,7 @@ def ingest_filing(accession: str, force: bool = False) -> str:
 
 @app.task(name="download_filing", acks_late=True, **RETRY)
 def download_filing(accession: str) -> None:
-    cf = by_accession(accession)
+    cf = resolve_filing(accession)
     client = _client()
     client.get_html(client.get_meta(cf.cik, accession))
     with connect() as conn:
@@ -129,7 +144,7 @@ def download_filing(accession: str) -> None:
     **{**RETRY, "autoretry_for": (psycopg.OperationalError,)},
 )
 def chunk_task(accession: str) -> int:
-    cf = by_accession(accession)
+    cf = resolve_filing(accession)
     client = _client()
     html = client.get_html(client.get_meta(cf.cik, accession))
     try:

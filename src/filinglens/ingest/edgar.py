@@ -151,6 +151,30 @@ class EdgarClient:
                     )
         raise PermanentEdgarError(f"accession {accession} not found for CIK {cik}")
 
+    def latest_filings(self, cik: str, form: str = "10-K", count: int = 1) -> list[FilingMeta]:
+        """The newest `count` filings of exactly `form` (amendments such as 10-K/A excluded).
+
+        Reads only the `recent` block of the submissions JSON (about the last 1000 filings),
+        which holds many years of 10-Ks. Newest first.
+        """
+        d = json.loads(self.get_with_backoff(f"{self.data_url}/submissions/CIK{cik}.json"))
+        rec = d["filings"]["recent"]
+        out: list[FilingMeta] = []
+        for i, f in enumerate(rec["form"]):
+            if f != form or not rec["reportDate"][i]:
+                continue
+            out.append(
+                FilingMeta(
+                    accession=rec["accessionNumber"][i],
+                    cik=cik,
+                    primary_document=rec["primaryDocument"][i],
+                    period_end=date.fromisoformat(rec["reportDate"][i]),
+                    form=f,
+                )
+            )
+        out.sort(key=lambda m: (m.period_end, m.accession), reverse=True)
+        return out[:count]
+
     def get_meta(self, cik: str, accession: str) -> FilingMeta:
         mp = self.meta_path(accession)
         if mp.exists():

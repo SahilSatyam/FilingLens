@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from filinglens.config import get_settings
 from filinglens.db import connect
+from filinglens.filings_api import router as filings_router
 from filinglens.llmops.client import GatewayDown, LLMClient
 from filinglens.logging import configure_logging, get_logger
 from filinglens.schemas import DiligenceAnswer, DiligenceQuery
@@ -53,6 +54,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="FilingLens", lifespan=lifespan)
+app.include_router(filings_router)
 
 
 @app.get("/healthz")

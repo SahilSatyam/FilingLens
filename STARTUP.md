@@ -134,6 +134,16 @@ Response fields: `status` (`answered` or `not_disclosed`), `summary`, `claims` w
 
 MLflow UI: http://localhost:5000.
 
+### Fetch newer filings or more companies
+
+```
+curl -s localhost:8000/v1/filings/refresh -H "content-type: application/json" \
+  -d '{"ticker": "MSFT", "count": 1}'
+curl -s localhost:8000/v1/filings/<accession>
+```
+
+The worker must be running. To add a company to the dropdown, edit `src/filinglens/companies.py`, then rebuild with `docker compose up -d --build`.
+
 ## 5. Run the tests and the eval gate
 
 Dev setup, outside Docker:
