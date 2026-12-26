@@ -2,7 +2,7 @@ name: tier-b
 # Live DeepSeek, N=3 repeats, mean and spread logged. Not part of PR checks; a failure is the drift alert.
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "30 0 1,15 * *"
   workflow_dispatch:
 
 jobs:
