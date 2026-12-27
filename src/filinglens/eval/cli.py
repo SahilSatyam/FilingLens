@@ -4,6 +4,7 @@ run             run a tier, write the metrics file, apply the gate (exit code = 
 gate            apply the gate to an existing metrics file
 fixture-export  write eval/fixture from the corpus database
 fixture-load    load eval/fixture into an empty, migrated database
+hnsw-check      HNSW vs exact recall of the dense leg (finding H3), no LLM
 baseline        write metrics.baseline.json from a metrics file (T4.5, R49)
 """
 
@@ -85,6 +86,25 @@ def fixture_load() -> None:
 
     conn = connect()
     typer.echo(json.dumps(load_fixture(conn)))
+
+
+@app.command("hnsw-check")
+def hnsw_check(
+    k: int = typer.Option(10, help="Compare the top k dense results."),
+    floor: float = typer.Option(0.95, help="Fail when mean recall@k is below this."),
+    ef_search: int = typer.Option(0, help="0 = the retriever default."),
+    out: Path = typer.Option(Path("eval/out/hnsw_check.json")),
+) -> None:
+    """HNSW vs exact recall of the dense leg on the golden questions (finding H3). No LLM."""
+    from filinglens.db import connect
+    from filinglens.embedding import get_query_embedder
+    from filinglens.eval.hnsw_check import run_check
+
+    rep = run_check(connect(), get_query_embedder(), k, floor, ef_search or None)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(rep.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    typer.echo(json.dumps(rep.model_dump(exclude={"results"})))
+    sys.exit(0 if rep.passed else 1)
 
 
 @app.command("baseline")

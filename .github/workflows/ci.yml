@@ -74,12 +74,19 @@ jobs:
         env:
           HF_HUB_OFFLINE: "1"
         run: python -m filinglens.eval run --tier A --name "pr-${{ github.run_id }}"
+      # After Tier A: builds the HNSW index on the fixture and compares it with an exact scan (H3).
+      - name: HNSW vs exact recall check
+        if: always()
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: python -m filinglens.eval hnsw-check --k 10 --floor 0.95
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tier-a-${{ github.run_id }}
           path: |
             eval/out/metrics.json
+            eval/out/hnsw_check.json
             mlflow.db
             mlruns
 
