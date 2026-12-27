@@ -30,5 +30,5 @@ docker compose "${C[@]}" run --rm --no-deps -T worker python -m filinglens.cli i
   | grep -E 'embedder device resolved|embed_chunks\['
 echo "ingest seconds: $(( $(date +%s) - start ))"
 
-echo "== 7. corpus check (expect 6|136|2693|2693|0cd1bf3f4884c87d8eb16f4e4d8c0bd8)"
+echo "== 7. corpus check (6-filing corpus: 6|136|2693|2693|0cd1bf3f4884c87d8eb16f4e4d8c0bd8; more after refresh)"
 docker compose "${C[@]}" exec -T postgres psql -U filinglens -d filinglens -Atc "select (select count(*) from filings),(select count(*) from sections),(select count(*) from chunks),(select count(*) from embeddings),(select md5(string_agg(chunk_hash,'' order by chunk_hash)) from chunks)"

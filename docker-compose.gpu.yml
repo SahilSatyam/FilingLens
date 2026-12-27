@@ -7,6 +7,14 @@ services:
       context: .
       dockerfile: docker/worker-gpu.Dockerfile
     image: filinglens-worker-gpu
-    gpus: all
+    # deploy.resources form: accepted by every Compose v2 release (the short `gpus: all`
+    # is rejected by older ones, e.g. 2.32: "services.worker.gpus must be a list").
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
     environment:
       EMBED_DEVICE: auto
