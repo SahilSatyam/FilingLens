@@ -1,0 +1,12 @@
+# GPU override: only the worker changes. Use with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+# Needs an NVIDIA driver on the host (Windows: Docker Desktop, WSL2 backend).
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker-gpu.Dockerfile
+    image: filinglens-worker-gpu
+    gpus: all
+    environment:
+      EMBED_DEVICE: auto

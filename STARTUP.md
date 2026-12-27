@@ -92,9 +92,25 @@ If a filing sticks in `pending`, see section 3 of `docs/runbook.md`.
 
 ### Optional: ingest on an NVIDIA GPU
 
-The Docker image has CPU torch, so `EMBED_DEVICE=auto` picks CPU there and the worker embeds on CPU (about 234 s for all 2693 chunks). On an RTX 4050 the same step takes about 17 s, and the vectors match to 6 decimals. The GPU is for ingest embedding only. Query embedding, rerank and CI stay on CPU.
+The default Docker image has CPU torch, so the worker embeds on CPU (about 234 s for all 2693 chunks). On an RTX 4050 the same step takes about 17 s, and the vectors match to 6 decimals. The GPU is for ingest embedding only. Query embedding, rerank and CI stay on CPU.
 
-The GPU run goes outside Docker, in a venv with CUDA torch. It needs an NVIDIA driver and Python 3.12. Postgres must be up and migrated (steps 1 and 2 do this):
+**Docker path (Windows 11 or Linux).** Needs an NVIDIA driver on the host and, on Windows, Docker Desktop with the WSL2 backend. Test the GPU in Docker first:
+
+```
+docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
+```
+
+If that prints your GPU, start the stack with the GPU worker override:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml exec worker python -m filinglens.cli ingest --all --force --eager
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml logs worker | findstr "device resolved"
+```
+
+The override changes only the `worker` service (image `filinglens-worker-gpu`, CUDA torch 2.14.1+cu130, `gpus: all`, `EMBED_DEVICE=auto`). The first build downloads about 3 GB. `scripts/gpu_check.ps1` (Windows) or `scripts/gpu_check.sh` (Linux) runs all these steps and prints the timing. Use the same `-f` pair for later `up` and `exec` commands, or the CPU worker comes back. The log line shows `"device": "cuda"` on success.
+
+**venv path (no Docker for the worker).** Needs an NVIDIA driver and Python 3.12. Postgres must be up and migrated (steps 1 and 2 do this):
 
 ```
 docker compose up -d postgres redis
@@ -195,7 +211,8 @@ The live workflow `tier-b.yml` needs the repository secret `DEEPSEEK_API_KEY`.
 | Every answer is `refused` (`llm_unavailable`) | Check `DEEPSEEK_API_KEY` and that the `portkey` container is healthy. |
 | `not_disclosed` for a question that should work | Run the ingest step. Check that `filing_years` and `items` are not set to placeholders. |
 | Slow queries (3 to 4 s) | The reranker runs on CPU. This is expected. |
-| Ingest embedding on GPU | See "Optional: ingest on an NVIDIA GPU" in step 3. Outside Docker only. |
+| Ingest embedding on GPU | See "Optional: ingest on an NVIDIA GPU" in step 3. |
+| GPU worker logs `"device": "cpu"` | `auto` falls back to CPU when torch sees no GPU. Run `docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi`. If it fails, fix the driver or enable WSL2 in Docker Desktop. Check you used both `-f` files. |
 
 ## More
 
