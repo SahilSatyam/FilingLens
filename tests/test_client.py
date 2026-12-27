@@ -63,6 +63,24 @@ def test_cost_and_cache_tokens_recorded_and_replay_costs_nothing(tmp_path: Path)
     assert b.status == "cassette_hit" and b.cost_usd == 0.0 and b.cache_hit_tokens == 4
 
 
+def test_calls_for_a_run_are_kept_for_mlflow(tmp_path: Path) -> None:
+    """R36: calls made with a run_id are kept for that run's MLflow artifact and metrics."""
+    calls: list[dict[str, Any]] = []
+    c = make("record", tmp_path, calls)
+    c.chat_json(**KW, run_id="r1")
+    c.chat_json(**KW, run_id="r1")  # cassette hit
+    c.chat_json(**{**KW, "user": "other"}, run_id="r2")
+    c.chat_json(**{**KW, "user": "no run"})  # API-style call: not kept
+    m, rows = c.mlflow_summary("r1")
+    assert m["llm.calls"] == 2 and m["llm.cassette_hits"] == 1 and m["llm.errors"] == 0
+    assert m["llm.tokens_in"] == 20 and m["llm.tokens_out"] == 6
+    assert {r["status"] for r in rows} == {"ok", "cassette_hit"}
+    assert set(rows[0]) >= {"model", "prompt_hash", "tokens_in", "tokens_out", "latency_ms",
+                            "status", "cache_hit_tokens", "cost_usd"}  # fmt: skip
+    assert "u" not in {str(v) for r in rows for v in r.values()}  # no prompt text
+    assert c.mlflow_summary("r2")[0]["llm.calls"] == 1 and len(c.run_calls) == 3
+
+
 def test_replay_never_calls_network_and_misses_raise(tmp_path: Path) -> None:
     calls: list[dict[str, Any]] = []
     make("record", tmp_path, calls).chat_json(**KW)

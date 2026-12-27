@@ -279,6 +279,9 @@ def run_tier(
                 {"results": [x.model_dump(mode="json") for x in res["results"]]},
                 "per_question.json",
             )
+            llm_metrics, llm_rows = client.mlflow_summary(rid)  # every LLM call of this run [R36]
+            mlflow.log_metrics(llm_metrics)
+            mlflow.log_dict({"calls": llm_rows}, "llm_calls.json")
             res["run_id"], res["retriever_version"] = rid, pipe.retriever_version
         return res
 

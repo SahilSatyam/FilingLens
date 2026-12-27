@@ -77,6 +77,8 @@ class LLMClient:
         self.mode: Mode = mode
         self.cassette_dir = cassette_dir
         self.log_calls = log_calls
+        # Calls made for an MLflow run (run_id set), for the run's llm_calls.json artifact. [R36]
+        self.run_calls: list[dict[str, object]] = []
         cfg = (
             json.dumps(json.loads(PORTKEY_CONFIG.read_text()), separators=(",", ":"))
             if PORTKEY_CONFIG.exists()
@@ -179,6 +181,25 @@ class LLMClient:
         self._log(purpose, res, key, prompt_version, trace_id, run_id)
         return res
 
+    def mlflow_summary(self, run_id: str) -> tuple[dict[str, float], list[dict[str, object]]]:
+        """Per-call rows and totals for one MLflow run (R36). The rows hold the same fields as
+        the llm_calls table: hashes and counts only, never the key or the prompt text."""
+        rows = [r for r in self.run_calls if r["run_id"] == run_id]
+
+        def total(k: str) -> float:
+            return float(sum(float(v) for r in rows if isinstance(v := r[k], int | float)))
+
+        lat = sorted(float(r["latency_ms"]) for r in rows if isinstance(r["latency_ms"], int))
+        return {
+            "llm.calls": float(len(rows)),
+            "llm.errors": float(sum(1 for r in rows if r["status"] == "error")),
+            "llm.cassette_hits": float(sum(1 for r in rows if r["status"] == "cassette_hit")),
+            "llm.tokens_in": total("tokens_in"),
+            "llm.tokens_out": total("tokens_out"),
+            "llm.cost_usd": round(total("cost_usd"), 6),
+            "llm.latency_ms_p50": lat[len(lat) // 2] if lat else 0.0,
+        }, rows
+
     # llm_calls never stores the key or the prompt text, only a hash. [R36]
     def _log(
         self,
@@ -225,6 +246,13 @@ class LLMClient:
         cache_hit_tokens: int | None,
         cost_usd: float | None,
     ) -> None:
+        if run_id is not None:
+            self.run_calls.append(
+                {"purpose": purpose, "model": model, "prompt_hash": key,
+                 "prompt_version": prompt_version, "tokens_in": tin, "tokens_out": tout,
+                 "latency_ms": ms, "status": status, "cache_hit_tokens": cache_hit_tokens,
+                 "cost_usd": cost_usd, "trace_id": trace_id, "run_id": run_id}
+            )  # fmt: skip
         if not self.log_calls:
             return
         try:

@@ -172,6 +172,9 @@ def run(
         mlflow.log_dict(
             {"results": [r.model_dump(mode="json") for r in results]}, "per_question.json"
         )
+        llm_metrics, llm_rows = client.mlflow_summary(rid)  # every LLM call of this run [R36]
+        mlflow.log_metrics(llm_metrics)
+        mlflow.log_dict({"calls": llm_rows}, "llm_calls.json")
     conn.execute(
         """INSERT INTO eval_runs (run_id, tier, dataset_hash, retriever_version, git_sha, seed,
                                   metrics, passed)
