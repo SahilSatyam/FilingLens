@@ -248,7 +248,7 @@ GPU ingest, for ingest embedding only:
 ```bash
 uv venv .venv-gpu --python 3.12
 uv pip install --python .venv-gpu --torch-backend cu130 -e .
-EMBED_DEVICE=cuda .venv-gpu/bin/python -m filinglens.cli ingest --all --eager
+EMBED_DEVICE=auto .venv-gpu/bin/python -m filinglens.cli ingest --all --eager
 ```
 
 The GPU path needs `DATABASE_URL`, `SEC_USER_AGENT` and `DATA_DIR` set. See [`STARTUP.md`](STARTUP.md).

@@ -92,7 +92,7 @@ If a filing sticks in `pending`, see section 3 of `docs/runbook.md`.
 
 ### Optional: ingest on an NVIDIA GPU
 
-The Docker image has CPU torch, so the worker embeds on CPU (about 234 s for all 2693 chunks). On an RTX 4050 the same step takes about 17 s, and the vectors match to 6 decimals. The GPU is for ingest embedding only. Query embedding, rerank and CI stay on CPU.
+The Docker image has CPU torch, so `EMBED_DEVICE=auto` picks CPU there and the worker embeds on CPU (about 234 s for all 2693 chunks). On an RTX 4050 the same step takes about 17 s, and the vectors match to 6 decimals. The GPU is for ingest embedding only. Query embedding, rerank and CI stay on CPU.
 
 The GPU run goes outside Docker, in a venv with CUDA torch. It needs an NVIDIA driver and Python 3.12. Postgres must be up and migrated (steps 1 and 2 do this):
 
@@ -107,7 +107,7 @@ On Windows, use `.venv-gpu\Scripts\python.exe` in place of `.venv-gpu/bin/python
 
 ```
 # PowerShell
-$env:EMBED_DEVICE="cuda"
+$env:EMBED_DEVICE="auto"   # or "cuda" to force the GPU
 $env:DATABASE_URL="postgresql://filinglens:<POSTGRES_PASSWORD>@127.0.0.1:5432/filinglens"
 $env:SEC_USER_AGENT="Your Name you@example.com"
 $env:DATA_DIR="./data"
@@ -116,7 +116,7 @@ $env:DATA_DIR="./data"
 
 On Linux or macOS, use `export` for the same four variables.
 
-If CUDA is missing, the code stops with `EMBED_DEVICE=cuda but no CUDA device is available`. It does not fall back to CPU. `pyproject.toml` allows `torch>=2.14.1,<2.17`, so the CPU build (2.16.x) and the CUDA build (`2.14.1+cu130`) both fit. `--torch-backend cu130` makes uv take torch from the CUDA 13.0 index (needs uv 0.8 or later). For another driver, use another backend such as `cu128`, or `auto` to let uv pick from the driver.
+`EMBED_DEVICE=auto` (the default) uses the GPU when torch sees one, else the CPU. It logs the chosen device once. If you force `cuda` and CUDA is missing, the code stops with `EMBED_DEVICE=cuda but no CUDA device is available`. It does not fall back to CPU. `pyproject.toml` allows `torch>=2.14.1,<2.17`, so the CPU build (2.16.x) and the CUDA build (`2.14.1+cu130`) both fit. `--torch-backend cu130` makes uv take torch from the CUDA 13.0 index (needs uv 0.8 or later). For another driver, use another backend such as `cu128`, or `auto` to let uv pick from the driver.
 
 ## 4. Check and ask
 

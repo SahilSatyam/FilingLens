@@ -106,3 +106,7 @@ Checked on 2026-12-25: version 2 (broken weights) was tagged `failed` and `stagi
 - Tier A uses exact search on the fixture, so the HNSW index and `ef_search` are not tested there.
 - No relevance floor (R33): abstention depends on the model and the verifier.
 
+
+## GPU for ingest
+
+`EMBED_DEVICE=auto` (default) embeds chunks at ingest on CUDA when torch sees an NVIDIA GPU, else on CPU. The chosen device is logged once ("embedder device resolved"). `cpu` or `cuda` forces one; forced `cuda` without a device fails. The CPU Docker image has CPU torch, so it always picks CPU. GPU ingest needs the CUDA venv in `STARTUP.md`. Query embedding and the reranker always run on CPU (R66), so cassettes, baselines and CI do not change.

@@ -270,10 +270,10 @@ def _models(embedder: Any, scorer: Any | None) -> dict[str, str]:
 
 
 def _setup(rerank: bool, reranker_name: str = "minilm-l6") -> tuple[Any, Any | None]:
-    from filinglens.embedding import get_embedder
+    from filinglens.embedding import get_query_embedder
     from filinglens.retrieval.rerank import get_reranker
 
-    emb = get_embedder()
+    emb = get_query_embedder()
     return emb, (get_reranker() if rerank else None)
 
 

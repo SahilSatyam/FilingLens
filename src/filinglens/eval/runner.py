@@ -243,14 +243,14 @@ def run_tier(
     import mlflow
 
     from filinglens.db import connect
-    from filinglens.embedding import get_embedder
+    from filinglens.embedding import get_query_embedder
     from filinglens.retrieval.rerank import get_reranker
 
     s = get_settings()
     seed_everything(s.seed)
     conn = connect()
     qs = approved(load_dataset(DATASET))
-    emb, rr = get_embedder(), get_reranker()
+    emb, rr = get_query_embedder(), get_reranker()
     dhash = dataset_hash(DATASET, text_hashes(conn))
     mode = "record" if record else ("replay" if tier == "A" else "live")
     mlflow.set_tracking_uri(mlflow_uri or s.mlflow_tracking_uri)

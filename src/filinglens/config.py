@@ -23,9 +23,9 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     embed_model: str = EMBED_MODEL_NAME
     embed_batch: int = 8
-    # cuda only for ingest embedding on a GPU host (owner decision 2026-12-25). Query embedding,
+    # auto = cuda for ingest embedding when an NVIDIA GPU exists, else cpu. Query embedding,
     # rerank, cassettes and CI stay on CPU (R66).
-    embed_device: Literal["cpu", "cuda"] = "cpu"
+    embed_device: Literal["auto", "cpu", "cuda"] = "auto"
     seed: int = 1234
     log_level: str = "INFO"
     deepseek_api_key: SecretStr = SecretStr("")

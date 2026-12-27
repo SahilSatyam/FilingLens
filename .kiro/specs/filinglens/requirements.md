@@ -152,7 +152,7 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 **R65** (ubiquitous) Core modules shall pass `mypy --strict`, `ruff check` and `ruff format --check`. New logic shall ship with unit tests. Pipeline behavior shall have integration tests against a real Postgres container.
 
-**R66** (ubiquitous) The system shall run all embedding and reranking on CPU with no paid key. Only generation and judge calls use DeepSeek.
+**R66** (ubiquitous) The system shall run query embedding and reranking on CPU with no paid key, whatever `EMBED_DEVICE` says. Ingest embedding uses `EMBED_DEVICE` (`auto` by default: CUDA when an NVIDIA GPU is available, else CPU); stored vectors and `model_id` do not depend on the device. Only generation and judge calls use DeepSeek.
 
 **R67** (ubiquitous) Workers shall commit locally and shall never `git push`.
 

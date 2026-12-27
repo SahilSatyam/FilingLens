@@ -9,7 +9,7 @@ from typing import Any
 
 from filinglens.agents.graph import Pipeline
 from filinglens.db import connect
-from filinglens.embedding import get_embedder
+from filinglens.embedding import get_query_embedder
 from filinglens.eval.e2e_eval import chunk_texts
 from filinglens.eval.fixture import load_fixture
 from filinglens.eval.gate import EXIT_HARD, Baseline, evaluate_gate
@@ -63,7 +63,7 @@ def test_unanswerable_with_a_figure_fails_the_hard_gate(db_url: str) -> None:
     q = next(
         x for x in approved(load_dataset(Path("eval/golden/v1.jsonl"))) if x.type == "unanswerable"
     )
-    pipe = Pipeline(HallucinatingClient(), get_embedder(), get_reranker())  # type: ignore[arg-type]
+    pipe = Pipeline(HallucinatingClient(), get_query_embedder(), get_reranker())  # type: ignore[arg-type]
     pipe.conn_factory = lambda: connect(db_url)
     a = pipe.run(DiligenceQuery(question=q.question))
     # the verifier lets it through: the quote is verbatim, so the claim is "valid"

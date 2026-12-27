@@ -11,7 +11,7 @@ import psycopg
 import pytest
 
 from filinglens.db import connect
-from filinglens.embedding import get_embedder
+from filinglens.embedding import get_query_embedder
 from filinglens.retrieval.rerank import get_reranker
 from filinglens.retrieval.search import Filters, SearchParams, explain_dense, hybrid_search
 from filinglens.retrieval.service import retrieve
@@ -48,7 +48,7 @@ def conn() -> Iterator[psycopg.Connection]:
 @pytest.mark.parametrize("flt", FILTERS, ids=lambda f: str(f.model_dump(exclude_none=True)))
 @pytest.mark.parametrize("q", QUERIES)
 def test_full_top_k_with_each_filter(conn: psycopg.Connection, q: str, flt: Filters) -> None:
-    e = get_embedder()
+    e = get_query_embedder()
     res = retrieve(conn, e, None, q, flt, top_k=8)
     assert len(res.chunks) == 8
     for c in res.chunks:
@@ -61,7 +61,7 @@ def test_full_top_k_with_each_filter(conn: psycopg.Connection, q: str, flt: Filt
 
 
 def test_no_toc_chunks(conn: psycopg.Connection) -> None:
-    e = get_embedder()
+    e = get_query_embedder()
     res = retrieve(conn, e, None, "table of contents", top_k=20)
     ids = [c.chunk_id for c in res.chunks]
     toc = conn.execute(
@@ -71,14 +71,14 @@ def test_no_toc_chunks(conn: psycopg.Connection) -> None:
 
 
 def test_dense_leg_uses_partial_hnsw_index(conn: psycopg.Connection) -> None:
-    e = get_embedder()
+    e = get_query_embedder()
     q = QUERIES[0]
     plan = explain_dense(conn, e.embed_queries([q])[0], q, e.model_id, force_index=True)
     assert "emb_hnsw_" in plan, plan
 
 
 def test_iterative_scan_modes_return_full_count(conn: psycopg.Connection) -> None:
-    e = get_embedder()
+    e = get_query_embedder()
     q = QUERIES[0]
     qv = e.embed_queries([q])[0]
     f = Filters(tickers=["WEYS"], years=[2024], items=["1A"])
@@ -88,7 +88,7 @@ def test_iterative_scan_modes_return_full_count(conn: psycopg.Connection) -> Non
 
 
 def test_rerank_changes_order_and_scores_present(conn: psycopg.Connection) -> None:
-    e = get_embedder()
+    e = get_query_embedder()
     res = retrieve(conn, e, get_reranker(), QUERIES[1], Filters(tickers=["AAPL"]), top_k=5)
     assert len(res.chunks) == 5
     scores = [c.rerank_score for c in res.chunks]

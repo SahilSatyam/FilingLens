@@ -141,14 +141,14 @@ def run(
 ) -> None:
     import mlflow
 
-    from filinglens.embedding import get_embedder
+    from filinglens.embedding import get_query_embedder
     from filinglens.retrieval.rerank import get_reranker
 
     s = get_settings()
     conn = connect()
     qs = approved(load_dataset(DATASET), "dev" if split == "dev" else "test")
     client = LLMClient(mode=mode)  # type: ignore[arg-type]
-    emb, rr = get_embedder(), get_reranker()
+    emb, rr = get_query_embedder(), get_reranker()
     pipe = Pipeline(client, emb, rr)
     mlflow.set_tracking_uri(s.mlflow_tracking_uri)
     mlflow.set_experiment("filinglens-e2e")

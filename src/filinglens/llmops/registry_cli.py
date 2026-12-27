@@ -37,14 +37,14 @@ def _dataset_hash() -> str:
 
 @app.command("register")
 def register_cmd(config: Path = typer.Option(Path("eval/retrieval_config.json"))) -> None:
-    from filinglens.embedding import get_embedder
+    from filinglens.embedding import get_query_embedder
     from filinglens.eval.retrieval_eval import RetrievalConfig
     from filinglens.llmops.prompts import ANSWER, JUDGE, load_prompt
     from filinglens.retrieval.rerank import get_reranker
 
     cfg = RetrievalConfig.model_validate_json(config.read_text("utf-8"))
     prompts = {n: load_prompt(n)[1] for n in (ANSWER, JUDGE)}
-    art = reg.build_artifact(cfg, get_embedder().model_id, get_reranker().model_id, prompts)
+    art = reg.build_artifact(cfg, get_query_embedder().model_id, get_reranker().model_id, prompts)
     typer.echo(f"registered version {reg.register(art)}")
 
 
@@ -87,7 +87,7 @@ def promote_cmd(version: int = typer.Option(...), alias: str = typer.Option(...)
 def smoke_cmd(version: int = typer.Option(...)) -> None:
     """Smoke test with that version's config: full top-k for 3 queries, and dev hit@10 >= 0.60."""
     from filinglens.db import connect
-    from filinglens.embedding import get_embedder
+    from filinglens.embedding import get_query_embedder
     from filinglens.retrieval.rerank import get_reranker
     from filinglens.retrieval.search import Filters
     from filinglens.retrieval.service import retrieve
@@ -98,7 +98,7 @@ def smoke_cmd(version: int = typer.Option(...)) -> None:
     mv = c.get_model_version(reg.MODEL, str(version))
     local = mlflow.artifacts.download_artifacts(artifact_uri=f"{mv.source}/config.json")
     art = reg.RetrieverArtifact.model_validate_json(Path(local).read_text("utf-8"))
-    cfg, conn, emb, rr = art.retrieval, connect(), get_embedder(), get_reranker()
+    cfg, conn, emb, rr = art.retrieval, connect(), get_query_embedder(), get_reranker()
     ok = True
     for q in SMOKE_QUERIES:
         res = retrieve(conn, emb, rr if cfg.rerank else None, q, Filters(), top_k=8,
