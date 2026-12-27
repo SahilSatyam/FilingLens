@@ -243,7 +243,14 @@ uv pip install --index-strategy unsafe-best-match \
 ruff check . && ruff format --check . && mypy && pytest -q
 ```
 
-GPU ingest, for ingest embedding only:
+GPU ingest, for ingest embedding only (RTX 4050: 17 s vs 303 s on CPU, same vectors). In Docker, with the GPU worker image:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm --no-deps -T worker python -m filinglens.cli ingest --all --eager
+```
+
+Or in a CUDA venv:
 
 ```bash
 uv venv .venv-gpu --python 3.12
@@ -251,7 +258,7 @@ uv pip install --python .venv-gpu --torch-backend cu130 -e .
 EMBED_DEVICE=auto .venv-gpu/bin/python -m filinglens.cli ingest --all --eager
 ```
 
-The GPU path needs `DATABASE_URL`, `SEC_USER_AGENT` and `DATA_DIR` set. See [`STARTUP.md`](STARTUP.md).
+The venv path needs `DATABASE_URL`, `SEC_USER_AGENT` and `DATA_DIR` set. `scripts/gpu_check.ps1` (Windows) or `scripts/gpu_check.sh` (Linux) checks the whole GPU path. See [`STARTUP.md`](STARTUP.md).
 
 ---
 

@@ -16,10 +16,10 @@ Baseline: `metrics.baseline.json`, Tier A run `6eb14833dd9443df92a44a5b29fa8757`
 Never `git push` without asking. Key only in `.env`. DeepSeek through Portkey. No fake metrics. ruff, ruff format --check, mypy --strict, pytest before each commit. Do not change golden status. Do not tune on test.
 
 ## Next steps (owner picks)
-1. Add `DEEPSEEK_API_KEY` as a repository secret so the nightly Tier B workflow can run.
+1. Done: `DEEPSEEK_API_KEY` is a repository secret; Tier B runs on the 1st and 15th (06:00 IST) and passed in run 51950452870.
 3. A fresh held-out question set (the current test split is tuned on test).
 4. Judge hard negatives (at least 10) and a false-supported rate.
-5. Optional: R33 relevance floor; nightly HNSW-vs-exact recall check; per-call MLflow logging (R36); GPU for ingest embedding.
+5. Optional: R33 relevance floor; nightly HNSW-vs-exact recall check; per-call MLflow logging (R36). GPU ingest embedding is done (venv and Docker, `docs/benchmarks.md`).
 6. Rotate the DeepSeek key (it was pasted in a chat).
 
 ## Setup on another machine

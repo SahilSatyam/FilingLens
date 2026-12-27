@@ -104,11 +104,10 @@ If that prints your GPU, start the stack with the GPU worker override:
 
 ```
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
-docker compose -f docker-compose.yml -f docker-compose.gpu.yml exec worker python -m filinglens.cli ingest --all --force --eager
-docker compose -f docker-compose.yml -f docker-compose.gpu.yml logs worker | findstr "device resolved"
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm --no-deps -T worker python -m filinglens.cli ingest --all --eager 2>&1 | findstr "device resolved embed_chunks"
 ```
 
-The override changes only the `worker` service (image `filinglens-worker-gpu`, CUDA torch 2.14.1+cu130, `gpus: all`, `EMBED_DEVICE=auto`). The first build downloads about 3 GB. `ingest --force` re-chunks but does not re-embed chunks that already have a vector, so it does not show GPU speed on an ingested corpus; use `scripts/bench_embed.py` for timing. On Docker Desktop's default 4 GB VM, run one-off commands with `run --rm --no-deps -T worker ...` instead of `exec` into the Celery worker: its two prefork children each load the model, and with MLflow and the API the VM ran out of memory. `scripts/gpu_check.ps1` (Windows) or `scripts/gpu_check.sh` (Linux) runs all these steps and prints the timing. Use the same `-f` pair for later `up` and `exec` commands, or the CPU worker comes back. The log line shows `"device": "cuda"` on success.
+The override changes only the `worker` service (image `filinglens-worker-gpu`, CUDA torch 2.14.1+cu130, `gpus: all`, `EMBED_DEVICE=auto`). The first build downloads about 3 GB. `ingest --force` re-chunks but does not re-embed chunks that already have a vector, so it does not show GPU speed on an ingested corpus; use `scripts/bench_embed.py` for timing. On Docker Desktop's default 4 GB VM, run one-off commands with `run --rm --no-deps -T worker ...` instead of `exec` into the Celery worker: its two prefork children each load the model, and with MLflow and the API the VM ran out of memory. `scripts/gpu_check.ps1` (Windows) or `scripts/gpu_check.sh` (Linux) runs all these steps and prints the timing. Use the same `-f` pair for later `up`, `run` and `exec` commands, or the CPU worker comes back. The log line shows `"device": "cuda"` on success. Measured on an RTX 4050 laptop: GPU embedding 17 s vs 303 s for the CPU worker image (`docs/benchmarks.md`).
 
 **venv path (no Docker for the worker).** Needs an NVIDIA driver and Python 3.12. Postgres must be up and migrated (steps 1 and 2 do this):
 

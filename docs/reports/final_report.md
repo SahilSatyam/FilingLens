@@ -10,7 +10,7 @@ SEC 10-K diligence RAG: Celery ingest into Postgres/pgvector, hybrid retrieval w
      - MLflow 3 rejects the `./mlruns` file store, so CI now uses `sqlite:///mlflow.db`.
      - The dataset hash differed between Windows (CRLF) and Linux checkouts, so it now normalizes line endings. The baseline was regenerated from run `6eb14833dd9443df92a44a5b29fa8757`; the metrics are unchanged.
    - **Before pushing:** the Tier A steps ran in a Linux container (the `filinglens-app` image, SQLite tracking). Gate 0, 0 cassette misses.
-   - **The nightly Tier B workflow has not run on GitHub.** It needs `DEEPSEEK_API_KEY` as a repository secret. Tier B was run locally (below).
+   - **Tier B on GitHub:** after `DEEPSEEK_API_KEY` was added as a repository secret, run [51950452870](https://github.com/SahilSatyam/FilingLens/actions/runs/51950452870) passed (groundedness 0.962, citation precision 0.737, answered 0.889, abstention 1.000). The workflow now runs on the 1st and 15th of each month at 06:00 IST.
    - **Clean clone** (fresh `git clone` of GitHub `main`, separate compose project):
      - Images built at `e8c199e`, eval code at `09026fd`. The only difference is the dataset-hash fix, which the containers do not use.
      - 6 services healthy. `ingest --all` from SEC took 513 s: 6 filings, 136 sections, 2693 chunks, 2693 vectors, all `indexed`.
@@ -58,7 +58,7 @@ Run `6eb14833dd9443df92a44a5b29fa8757` (commit `09026fd`; same metrics as the ea
 Tier B, N=3, live, on current main: summary `dde6fba4a9a74e8db0e16e2803e8dce8`, repeats `88a556526c364655b15d1fe751a656e3`, `2a0c24ff903f4b3484be0c121dc92b22`, `3e48ac7bb46d444ca85692c7bc275d76`. Groundedness mean 0.957 (std 0.007, min 0.952, max 0.967); citation precision 0.723 (std 0); answered rate 0.889; Recall@10 0.764 and MRR 0.605 (std 0); abstention 1.00. Hard gates all 0. Gate against the baseline: pass (largest drop 0.016, citation precision). The earlier Tier B run, `9ace9af18432499ebddf20898a1bdb95`, used the old verifier.
 
 ### Ingest embedding, CPU vs GPU (`filinglens-benchmarks`)
-All 2693 chunks, bge-small, batch 8. CPU (torch 2.16.0+cpu): 233.7 s (run `70d3c3f8e76043e9a839be7f03f01b90`). RTX 4050 (torch 2.14.1+cu130, `EMBED_DEVICE=cuda`): 17.1 s (run `da8391cb438743348d0401da35df8882`), 13.7 times faster. Cosine to the stored CPU vectors is 1.000000 at minimum (6 decimals). Owner decision: the GPU is used for ingest embedding only. Rerank, query embedding, cassettes and CI stay on CPU (R66). The full table is in `docs/benchmarks.md`.
+All 2693 chunks, bge-small, batch 8. CPU (torch 2.16.0+cpu): 233.7 s (run `70d3c3f8e76043e9a839be7f03f01b90`). RTX 4050 (torch 2.14.1+cu130, `EMBED_DEVICE=cuda`): 17.1 s (run `da8391cb438743348d0401da35df8882`), 13.7 times faster. Cosine to the stored CPU vectors is 1.000000 at minimum (6 decimals). Owner decision: the GPU is used for ingest embedding only. Rerank, query embedding, cassettes and CI stay on CPU (R66). In Docker (2026-12-27): CPU worker image 303.1 s (run `f2e421bd53634937bf688cbcbc3c99e9`), GPU worker image (`docker-compose.gpu.yml`) 16.98 s (run `3cb3b5ea944c4fdc99081b864ac1160f`), 17.9 times faster, cosine 1.000000; a full GPU ingest from empty embeddings kept chunk-hash md5 `0cd1bf3f4884c87d8eb16f4e4d8c0bd8`. The full table is in `docs/benchmarks.md`.
 
 Gate checks: no-op run `e19bf30107484231b2ee833fa4a03ebf` passed. Broken RRF weights, run `6d7ede8f5d8242d6b48d08d77cecc807`, failed (exit 2). One cassette removed, run `744f82a9934b46c1a02f47cbd7db19ae`, failed (exit 2). Clean clone at `c37f234`: its Tier A run passed (gate 0, command output). That run's ID is not cited: it was logged to the clean project's own MLflow, which was deleted with the clean project. The clean clone on current main is described in section 3 above. That run was ingest and pytest; the Tier A baseline run `6eb14833…` ran on the main stack.
 
@@ -99,7 +99,7 @@ A fresh agent reviewed the repo read-only. It found 2 critical, 7 high, 8 medium
 
 ## Owner decisions (2026-12-26)
 - **Generation floors:** baseline minus 0.10, confirmed (finding M5 closed).
-- **GPU:** used for ingest embedding only (`EMBED_DEVICE=cuda` in a CUDA venv). It measured 13.7 times faster, with the same vectors to 6 decimals. Rerank, query embedding, cassettes and CI stay on CPU (R66).
+- **GPU:** used for ingest embedding only (`EMBED_DEVICE=auto`, in a CUDA venv or the GPU worker image). It measured 13.7 times faster in the venv and 17.9 times in Docker, with the same vectors to 6 decimals. Rerank, query embedding, cassettes and CI stay on CPU (R66).
 - **Key:** the owner rotates the DeepSeek key.
 
 ## Hardware note
