@@ -31,7 +31,7 @@ Every number below comes from a real run and its MLflow run ID or command output
 | Held-out answered / groundedness / citation precision / abstention | 14 of 17 / 19 of 20 claims / 0.722 / 3 of 3 | same |
 | Held-out end-to-end p50 / p95, cost | 3.11 s / 3.42 s, 0.024 USD for 40 LLM calls | same |
 | Judge hard negatives, false-supported | 0 of 14 (12 of 14 exact label) | `filinglens-judge` `1fd46be38df34202af853d84a2168f40` |
-| HNSW vs exact, dense recall@10 and @50 (40 q) | 1.000 / 1.000 at `ef_search` 100 | `python -m filinglens.eval hnsw-check`, 2026-12-27 |
+| HNSW vs exact, dense recall@10 and @50 (40 q) | local corpus 1.000 / 1.000; CI fixture recall@10 mean 0.9975, min 0.9 (one question lost one of 10) at `ef_search` 100 | `hnsw-check`, local 2026-12-27; [CI run 52071984665](https://github.com/SahilSatyam/FilingLens/actions/runs/52071984665) |
 | Relevance floor (R33) on the golden set | no golden answer changed; Tier A gate 0 | local Tier A `b3fcc2ef55cc4adc85d3c32655a477c0` |
 | `gpu_check.sh` on Linux (Ubuntu 22.04 container, Compose 2.32.4, WSL2 kernel), GPU embedding of 3286 chunks | 21.13 s, 155.5 chunks/s, cosine 1.000000 | `94360f7e30484f478dfd6182f9d26fe8` |
 | Tier A run time, CI (Ubuntu) | 6m09s job | [CI run 51829778392](https://github.com/SahilSatyam/FilingLens/actions/runs/51829778392) |
