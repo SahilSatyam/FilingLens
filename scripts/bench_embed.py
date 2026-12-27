@@ -2,7 +2,8 @@
 """Ingest-embedding benchmark: embed every chunk's embed_text on one device, time it, and compare
 with the vectors stored by the CPU ingest.
 
-  EMBED_DEVICE=cpu|cuda python scripts/bench_embed.py      (DATABASE_URL: an indexed corpus DB)
+  EMBED_DEVICE=cpu|cuda|auto python scripts/bench_embed.py   (DATABASE_URL: an indexed corpus DB)
+  docker compose exec -T worker python - < scripts/bench_embed.py   (inside the worker)
 
 Prints one JSON line. The GPU run needs the CUDA venv (.venv-gpu, see docs/benchmarks.md).
 """
@@ -35,17 +36,18 @@ def main() -> None:
     emb = get_embedder()
     load_s = time.perf_counter() - t0
     emb.embed_documents(texts[:16])  # warm-up, not timed
-    if s.embed_device == "cuda":
+    dev = emb.device  # resolved: "auto" becomes cuda or cpu
+    if dev == "cuda":
         torch.cuda.synchronize()
     t0 = time.perf_counter()
     vecs = emb.embed_documents(texts)
-    if s.embed_device == "cuda":
+    if dev == "cuda":
         torch.cuda.synchronize()
     run_s = time.perf_counter() - t0
     cos = np.sum(vecs * stored, axis=1)  # both normalized
     out = {
-        "device": s.embed_device,
-        "gpu": torch.cuda.get_device_name(0) if s.embed_device == "cuda" else platform.processor(),
+        "device": dev,
+        "gpu": torch.cuda.get_device_name(0) if dev == "cuda" else platform.processor(),
         "torch": torch.__version__,
         "batch": s.embed_batch,
         "chunks": len(texts),
@@ -59,7 +61,7 @@ def main() -> None:
 
     mlflow.set_tracking_uri(s.mlflow_tracking_uri)
     mlflow.set_experiment("filinglens-benchmarks")
-    with mlflow.start_run(run_name=f"ingest-embed-{s.embed_device}") as run:
+    with mlflow.start_run(run_name=f"ingest-embed-{dev}") as run:
         mlflow.log_params({k: out[k] for k in ("device", "gpu", "torch", "batch", "chunks")})
         mlflow.log_metrics({k: float(v) for k, v in out.items() if isinstance(v, float)})
         out["run_id"] = run.info.run_id
