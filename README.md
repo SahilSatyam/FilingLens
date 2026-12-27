@@ -48,7 +48,7 @@ Ask a question:
 
 ```bash
 curl -s localhost:8000/v1/diligence/query -H "content-type: application/json" \
-  -d '{"question": "How many full-time equivalent employees did Weyco Group have?", "tickers": ["WEYS"]}'
+  -d '{"question": "How did consolidated net sales change between fiscal 2024 and fiscal 2025?", "tickers": ["WEYS"]}'
 ```
 
 | Page | URL |
@@ -132,7 +132,7 @@ Failed claims are dropped. If no claim survives, the answer becomes `not_disclos
 
 ```json
 {
-  "question": "How many full-time equivalent employees did Weyco Group have?",
+  "question": "How did consolidated net sales change between fiscal 2024 and fiscal 2025?",
   "tickers": ["WEYS"],
   "top_k": 8
 }
@@ -220,7 +220,7 @@ Real runs. Run IDs are in [`docs/reports/final_report.md`](docs/reports/final_re
 | Groundedness (LLM judge) | 58 of 60 claims |
 | Unanswerable → `not_disclosed` | 4 of 4 |
 | Retrieval p95 / end-to-end p95 (CPU laptop) | 2.5 s / 3.3 s |
-| Ingest embedding, 2693 chunks: CPU / RTX 4050 | 234 s / 17 s |
+| Ingest embedding, 2693 chunks: CPU / RTX 4050 (Docker) | 303 s / 17 s |
 
 Latest live Tier B run (3 repeats, gate passed):
 

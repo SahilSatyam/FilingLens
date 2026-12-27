@@ -92,7 +92,7 @@ If a filing sticks in `pending`, see section 3 of `docs/runbook.md`.
 
 ### Optional: ingest on an NVIDIA GPU
 
-The default Docker image has CPU torch, so the worker embeds on CPU (about 234 s for all 2693 chunks). On an RTX 4050 the same step takes about 17 s, and the vectors match to 6 decimals. The GPU is for ingest embedding only. Query embedding, rerank and CI stay on CPU.
+The default Docker image has CPU torch, so the worker embeds on CPU: 303 s for all 2693 chunks in Docker on an RTX 4050 laptop (234 s in a local venv). The GPU worker image does the same step in 17 s (MLflow run `3cb3b5ea944c4fdc99081b864ac1160f`), and the vectors match the CPU ones (cosine 1.000000). A full GPU ingest in Docker from empty embeddings took 86 s, most of it re-chunking. See `docs/benchmarks.md`. The GPU is for ingest embedding only. Query embedding, rerank and CI stay on CPU.
 
 **Docker path (Windows 11 or Linux).** Needs an NVIDIA driver on the host and, on Windows, Docker Desktop with the WSL2 backend. Test the GPU in Docker first:
 
@@ -108,7 +108,7 @@ docker compose -f docker-compose.yml -f docker-compose.gpu.yml exec worker pytho
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml logs worker | findstr "device resolved"
 ```
 
-The override changes only the `worker` service (image `filinglens-worker-gpu`, CUDA torch 2.14.1+cu130, `gpus: all`, `EMBED_DEVICE=auto`). The first build downloads about 3 GB. `scripts/gpu_check.ps1` (Windows) or `scripts/gpu_check.sh` (Linux) runs all these steps and prints the timing. Use the same `-f` pair for later `up` and `exec` commands, or the CPU worker comes back. The log line shows `"device": "cuda"` on success.
+The override changes only the `worker` service (image `filinglens-worker-gpu`, CUDA torch 2.14.1+cu130, `gpus: all`, `EMBED_DEVICE=auto`). The first build downloads about 3 GB. `ingest --force` re-chunks but does not re-embed chunks that already have a vector, so it does not show GPU speed on an ingested corpus; use `scripts/bench_embed.py` for timing. On Docker Desktop's default 4 GB VM, run one-off commands with `run --rm --no-deps -T worker ...` instead of `exec` into the Celery worker: its two prefork children each load the model, and with MLflow and the API the VM ran out of memory. `scripts/gpu_check.ps1` (Windows) or `scripts/gpu_check.sh` (Linux) runs all these steps and prints the timing. Use the same `-f` pair for later `up` and `exec` commands, or the CPU worker comes back. The log line shows `"device": "cuda"` on success.
 
 **venv path (no Docker for the worker).** Needs an NVIDIA driver and Python 3.12. Postgres must be up and migrated (steps 1 and 2 do this):
 
@@ -139,7 +139,7 @@ On Linux or macOS, use `export` for the same four variables.
 ```
 curl -s localhost:8000/readyz
 curl -s localhost:8000/v1/diligence/query -H "content-type: application/json" \
-  -d '{"question": "How many full-time equivalent employees did Weyco Group have?", "tickers": ["WEYS"], "top_k": 8}'
+  -d '{"question": "How did consolidated net sales change between fiscal 2024 and fiscal 2025?", "tickers": ["WEYS"], "top_k": 8}'
 ```
 
 PowerShell users: use `curl.exe`, or `Invoke-RestMethod`.

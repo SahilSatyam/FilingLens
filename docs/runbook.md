@@ -25,7 +25,7 @@ Compose publishes every port on `127.0.0.1` only. Use `127.0.0.1` or `localhost`
 
 ## 2. Ask a question
 ```
-$q = @{question="How many full-time equivalent employees did Weyco Group have?"; tickers=@("WEYS")} | ConvertTo-Json
+$q = @{question="How did consolidated net sales change between fiscal 2024 and fiscal 2025?"; tickers=@("WEYS")} | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://localhost:8000/v1/diligence/query -ContentType application/json -Body $q
 ```
 Health: `http://localhost:8000/healthz`. Readiness: `http://localhost:8000/readyz` returns 200 with Postgres, Redis, Portkey, pipeline and the retriever line, or 503 naming the failing part. Stop Portkey (`docker compose stop portkey`) and it returns 503; `docker compose start portkey` and it returns 200 again (checked).
