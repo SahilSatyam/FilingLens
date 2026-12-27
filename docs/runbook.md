@@ -62,6 +62,13 @@ Tier B (live DeepSeek, 3 repeats, mean and spread, then compared with the baseli
 
 Retrieval-only eval and dev tuning: `python -m filinglens.eval.retrieval_eval run --split dev` and `... tune`. The test split needs `--frozen` and refuses a second run without `--force`. Do not tune on test.
 
+Other checks:
+- HNSW vs exact (no LLM, CI runs it after Tier A): `python -m filinglens.eval hnsw-check --k 10 --floor 0.95`. Exit 1 when mean recall@k is below the floor or the index is not used.
+- Held-out set (live LLM, once per dataset hash): `python -m filinglens.eval.heldout run --include-draft`. Needs the MSFT and NVDA FY2026 filings, added with `POST /v1/filings/refresh`. Rebuild the drafts with `python scripts/heldout_build.py`.
+- Judge hard negatives (live judge, no cassettes): `python scripts/judge_hard_negatives.py build` then `... score`. Reports the false-supported rate to MLflow (`filinglens-judge`).
+- Relevance floor (R33): `RELEVANCE_FLOOR` (default 0.0, the best MiniLM rerank logit). Below it the answer is `not_disclosed`, reason `below_relevance_floor`, with no LLM call.
+- Every eval run logs its LLM calls to MLflow as `llm_calls.json` and `llm.*` metrics (R36).
+
 ### Re-record cassettes (when a prompt, chunker, retriever or fixture changes)
 Tier A fails with `cassette_miss` after such a change; that is intended. To refresh: start Portkey, set the key in `.env`, then
 `python -m filinglens.eval run --tier A --record --no-gate --name rerecord`, review `git diff eval/cassettes` (no keys; responses only), run Tier A again without `--record`, then open a PR that updates `metrics.baseline.json` with the new run ID (section 6).

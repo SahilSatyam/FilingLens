@@ -17,10 +17,9 @@ Never `git push` without asking. Key only in `.env`. DeepSeek through Portkey. N
 
 ## Next steps (owner picks)
 1. Done: `DEEPSEEK_API_KEY` is a repository secret; Tier B runs on the 1st and 15th (06:00 IST) and passed in run 51950452870.
-3. A fresh held-out question set (the current test split is tuned on test).
-4. Judge hard negatives (at least 10) and a false-supported rate.
-5. Optional: R33 relevance floor; nightly HNSW-vs-exact recall check; per-call MLflow logging (R36). GPU ingest embedding is done (venv and Docker, `docs/benchmarks.md`).
-6. Rotate the DeepSeek key (it was pasted in a chat).
+2. Owner review: approve or fix the 20 held-out drafts (`eval/golden/heldout_v1.jsonl`) and the 14 hard-negative labels (`eval/judge_hard_negatives.jsonl`). The numbers in `docs/reports/final_report.md` use draft labels.
+3. Done (2026-12-27): held-out set and one run (H1), judge hard negatives (H7), R33 relevance floor (H6), HNSW-vs-exact check in CI (H3), per-call MLflow logging (R36), GPU ingest in a venv and in Docker, `scripts/gpu_check.sh` run on Linux.
+4. Rotate the DeepSeek key (it was pasted in a chat).
 
 ## Setup on another machine
 Follow `docs/runbook.md` section 1. Expect 6 filings, 2693 chunks, chunk-hash md5 `0cd1bf3f4884c87d8eb16f4e4d8c0bd8`. Tier A: runbook section 4.

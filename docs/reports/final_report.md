@@ -86,12 +86,14 @@ A fresh agent reviewed the repo read-only. It found 2 critical, 7 high, 8 medium
 - **M8:** the provider swaps one immutable state and writes its cache atomically. Unknown models log a price warning.
 - **L3:** the API only runs in live mode.
 
+**Closed after the review (2026-12-27):**
+- **H1:** a held-out set of 20 draft questions on two filings added later with the refresh API (Microsoft and NVIDIA FY2026 10-Ks), evaluated once with the frozen config and prompts (run `a190836700644db785cdf92d7db1658b`, experiment `filinglens-heldout`): Recall@10 0.765, MRR 0.548, answered 14 of 17, groundedness 19 of 20 claims (0.95), citation precision 0.722, abstention 3 of 3, end-to-end p50 3.1 s, cost 0.024 USD. Labels are draft until the owner approves them. The test-split numbers above stay as they are.
+- **H3:** `python -m filinglens.eval hnsw-check` builds the HNSW index if missing and compares the dense leg forced onto the index with an exact scan on the 40 golden questions. Local corpus: recall@10 1.000 and recall@50 1.000 at `ef_search` 100 (also 1.000 at `ef_search` 1, because `iterative_scan = relaxed_order` keeps scanning). It runs in CI after Tier A, floor 0.95.
+- **H6:** R33 relevance floor, 0.0 on the best MiniLM rerank logit. The lowest best score of an answerable golden question is 0.24; the unanswerable ones score 0.80 to 6.54, so the floor changes no golden answer (local Tier A `b3fcc2ef55cc4adc85d3c32655a477c0`: gate 0, same metrics). Off-topic questions score about -9 to -10 and return `not_disclosed` (reason `below_relevance_floor`) without an LLM call. Abstention on the golden set still rests on the model.
+- **H7:** 14 judge hard negatives (`eval/judge_hard_negatives.jsonl`, draft labels): claims that reuse the context's words and numbers but are wrong. Live run `1fd46be38df34202af853d84a2168f40`: false-supported 0 of 14; 12 of 14 match the draft label (two `not_in_context` cases judged `contradicted`).
+- **R36:** every LLM call of an eval run (Tier A, Tier B, e2e, held-out, hard negatives) is logged to its MLflow run as `llm_calls.json` plus `llm.*` metrics (calls, errors, cassette hits, tokens, cost, p50 latency). Local Tier A `b3fcc2ef`: 100 calls, 100 cassette hits. API calls outside a run go to `llm_calls` only.
+
 **Not fixed (open):**
-- **H1:** reported honestly above, but not fixed. A new held-out set is needed.
-- **H3:** Tier A never exercises the HNSW path or `ef_search`. A nightly HNSW-vs-exact recall check would cover it.
-- **H6:** R33's relevance floor is not implemented. Abstention depends on the model, and was 4 of 4 on 4 questions.
-- **H7:** the judge has no hard negatives. The false-supported rate is unknown.
-- **R36 gap:** per-call MLflow logging is not done. Calls are logged to `llm_calls` only.
 - **R35 gap:** no seed is sent to DeepSeek.
 - **Cassette pruning (L1):** 133 cassettes, 88 KB. Some are stale.
 - **One-off scripts (L5):** the M1 to M3 check scripts are still in `scripts/`.

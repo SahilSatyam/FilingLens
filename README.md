@@ -288,7 +288,7 @@ docs/             runbook, benchmarks, reports
 
 ## Known limits
 
-- The test split was reused after a design choice, so test numbers are not fully held out.
+- The test split was reused after a design choice, so test numbers are not fully held out. A separate held-out set on later filings (MSFT, NVDA) was run once: Recall@10 0.765, groundedness 0.95, answered 14 of 17 (draft labels, `eval/golden/heldout_v1.jsonl`).
 - The judge and the generator come from the same model family.
 - The sample is small. One retrieval miss moves Recall@10 by about 0.028, which already fails the 0.02 tolerance.
 - Rerank and query embedding run on CPU, about 3 to 4 s per query on a laptop.

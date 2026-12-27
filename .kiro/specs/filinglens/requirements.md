@@ -78,13 +78,13 @@ Latency and throughput numbers below are **targets to be verified on the owner's
 
 **R32** (event) When any citation fails R31, the system shall drop that claim. If no claim remains, the system shall return `status = "refused"`.
 
-**R33** (event) [Partly met: no relevance floor is implemented; abstention rests on empty retrieval, the model and the verifier. Open item from the M4 review.] When retrieval returns no chunk above the relevance floor, or the model returns no supported claim, the system shall return `status = "not_disclosed"` with no figures in the answer text.
+**R33** (event) [Met 2026-12-27: floor 0.0 on the best rerank logit (`RELEVANCE_FLOOR`); below it the answer is `not_disclosed` with reason `below_relevance_floor` and no LLM call. It changes no golden answer; see `docs/reports/final_report.md`.] When retrieval returns no chunk above the relevance floor, or the model returns no supported claim, the system shall return `status = "not_disclosed"` with no figures in the answer text.
 
 **R34** (ubiquitous) The system shall report numbers with their units and period as written in the cited chunk. It shall not compute derived figures unless every input is cited.
 
 **R35** (ubiquitous) The system shall call DeepSeek at temperature 0 and a fixed seed where the API accepts one.
 
-**R36** (ubiquitous) The system shall log each LLM call (model, prompt hash, tokens in/out, latency, status, cache hit, cost estimate) to the `llm_calls` table and to MLflow.
+**R36** (ubiquitous) [Met 2026-12-27 for eval runs: `llm_calls.json` and `llm.*` metrics per MLflow run; API calls outside a run go to `llm_calls` only.] The system shall log each LLM call (model, prompt hash, tokens in/out, latency, status, cache hit, cost estimate) to the `llm_calls` table and to MLflow.
 
 ## D. Evaluation and CI gate
 
