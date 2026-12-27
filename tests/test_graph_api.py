@@ -100,6 +100,24 @@ def test_empty_retrieval_never_calls_llm(patched: dict, monkeypatch: pytest.Monk
     assert a.status == "not_disclosed" and c.calls == 0 and a.summary is None
 
 
+def test_below_relevance_floor_never_calls_llm(
+    patched: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R33: best rerank score under the floor -> not_disclosed, no LLM call."""
+    patched["chunks"] = [c.model_copy(update={"rerank_score": -2.0}) for c in chunks(3)]
+    c = StubClient([GOOD])
+    a = pipe(c, monkeypatch).run(Q)
+    assert a.status == "not_disclosed" and a.reason == "below_relevance_floor" and c.calls == 0
+    assert a.retrieved_chunk_ids == [1, 2, 3] and a.claims == []
+    # at or above the floor, or with the floor off, the model is asked
+    patched["chunks"] = [c.model_copy(update={"rerank_score": 0.0}) for c in chunks(1)]
+    assert pipe(StubClient([GOOD]), monkeypatch).run(Q).status == "answered"
+    patched["chunks"] = [c.model_copy(update={"rerank_score": -2.0}) for c in chunks(1)]
+    p = pipe(StubClient([GOOD]), monkeypatch)
+    p.s = p.s.model_copy(update={"relevance_floor": None})
+    assert p.run(Q).status == "answered"
+
+
 def test_model_not_disclosed(patched: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     a = pipe(
         StubClient(['{"status":"not_disclosed","summary":null,"claims":[]}']), monkeypatch

@@ -1,4 +1,7 @@
-"""LangGraph graph: retrieve -> generate -> verify. No agent loop, no planner. [R29, R32, R33]"""
+"""LangGraph graph: retrieve -> generate -> verify. No agent loop, no planner. [R29, R32, R33]
+
+Retrieval with no chunk, or with a best reranker score under the relevance floor (R33), goes
+straight to verify and returns not_disclosed without an LLM call."""
 
 from __future__ import annotations
 
@@ -31,6 +34,7 @@ class State(TypedDict, total=False):
     run_id: str | None
     chunks: list[RetrievedChunk]
     retriever_version: str
+    below_floor: bool
     timings: dict[str, int]
     model_out: ModelOutput | None
     fail_reason: str | None
@@ -93,7 +97,15 @@ class Pipeline:
                 params=cfg.search_params(),
             )
         t = {k: int(v) for k, v in res.timings_ms.items() if k != "total"}
-        return {"chunks": res.chunks, "timings": t, "retriever_version": self.version_for(cfg)}
+        return {"chunks": res.chunks, "timings": t, "retriever_version": self.version_for(cfg),
+                "below_floor": self.below_floor(res.chunks)}  # fmt: skip
+
+    def below_floor(self, chunks: list[RetrievedChunk]) -> bool:
+        """R33: the best reranker score is under the relevance floor. Without rerank scores
+        (rerank off) or with the floor off, nothing is below it."""
+        floor = self.s.relevance_floor
+        scores = [c.rerank_score for c in chunks if c.rerank_score is not None]
+        return floor is not None and bool(scores) and max(scores) < floor
 
     def _generate(self, st: State) -> State:
         q, chunks = st["query"], st["chunks"]
@@ -138,9 +150,11 @@ class Pipeline:
         out = st.get("model_out")
         if st.get("fail_reason"):
             status, summary, claims, reason = "refused", None, [], st["fail_reason"]
-        elif out is None:
+        elif out is None:  # empty retrieval, or below the relevance floor (R33): no LLM call
             v = verify(ModelOutput(status="not_disclosed"), by_id)
             status, summary, claims, reason = v.status, v.summary, v.claims, v.reason
+            if st.get("below_floor"):
+                reason = "below_relevance_floor"
         else:
             v = verify(out, by_id)
             status, summary, claims, reason = v.status, v.summary, v.claims, v.reason
@@ -169,7 +183,8 @@ class Pipeline:
         g.add_node("verify", self._verify)
         g.set_entry_point("retrieve")
         g.add_conditional_edges(
-            "retrieve", lambda s: "generate" if s["chunks"] else "verify",
+            "retrieve",
+            lambda s: "generate" if s["chunks"] and not s.get("below_floor") else "verify",
             {"generate": "generate", "verify": "verify"},
         )  # fmt: skip
         g.add_edge("generate", "verify")

@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     judge_model: str = "deepseek-reasoner"
     portkey_url: str = "http://localhost:8787"
     mlflow_tracking_uri: str = "http://localhost:5000"
+    # R33: when the best reranker score (MiniLM logit) is below this, the answer is
+    # not_disclosed without calling the LLM. 0.0 is the logit where the cross-encoder rates a
+    # passage as more likely irrelevant than relevant. On the 40 golden questions the lowest
+    # top score of an answerable question is 0.24, so this floor changes no golden answer.
+    # None (in code) turns the floor off; from the environment use a very low value.
+    relevance_floor: float | None = 0.0
 
     @property
     def raw_dir(self) -> Path:
